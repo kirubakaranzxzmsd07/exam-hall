@@ -9,7 +9,7 @@ const hint = {
   written: 'Write your answer. The examiner reads it and gives the marks.',
 };
 
-export default function Paper({ code, title, me, firstPaper, onClose }) {
+export default function Paper({ code, title, me, firstPaper, onClose, t, isTamil, languageButton }) {
   const [paper, setPaper] = useState(firstPaper); // questions of the section that is open now
   const [answers, setAnswers] = useState(firstPaper.answers);
   const [left, setLeft] = useState(firstPaper.left);
@@ -33,6 +33,7 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
   const review = questions.filter((item) => marked.includes(item.id)).length;
   const lastSection = section.number === section.count;
   const pictureOf = (item) => `/api/exam/${code}/pictures/${item.picture}`;
+  const noInternet = <p className="error">{t('No internet. Keep this page open, we are trying again.')}</p>;
 
   function close() {
     closed.current = true;
@@ -132,8 +133,8 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
   if (closing) {
     return (
       <main className="narrow">
-        <h1>Submitting your test</h1>
-        {!online && <p className="error">No internet. Keep this page open, we are trying again.</p>}
+        <h1>{t('Submitting your test')}</h1>
+        {!online && noInternet}
       </main>
     );
   }
@@ -141,26 +142,30 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
   return (
     <div className="paper">
       <header className="paper-top">
-        <b>{section.count > 1 ? `${section.title} (section ${section.number} of ${section.count})` : title}</b>
-        <span>ID {me.examId}</span>
+        <b>{section.count > 1 ? t('{0} (section {1} of {2})', section.title, section.number, section.count) : title}</b>
+        <span>{t('ID {0}', me.examId)}</span>
+        {languageButton}
         <time className={left < 300 ? 'low' : ''}>{clock(left)}</time>
         {!online && (
           <p className="offline-bar">
-            No internet. Keep writing, but connect again before the time is over, or the new answers are not saved.
+            {t(
+              'No internet. Keep writing, but connect again before the time is over, or the new answers are not saved.',
+            )}
           </p>
         )}
       </header>
 
       <main className="paper-question" key={q.id}>
         <p className="meta">
-          <b>
-            Question {current + 1} of {questions.length}
-          </b>
-          <span>{q.type === 'written' ? `Marks: ${q.marks}` : `Right: +${q.marks}, wrong: ${-q.minusMarks}`}</span>
+          <b>{t('Question {0} of {1}', current + 1, questions.length)}</b>
+          <span>
+            {q.type === 'written' ? t('Marks: {0}', q.marks) : t('Right: +{0}, wrong: {1}', q.marks, -q.minusMarks)}
+          </span>
         </p>
-        <p className="question">{q.question}</p>
-        {q.picture && <img className="picture" src={pictureOf(q)} alt="Picture of this question" />}
-        <small>{hint[q.type]}</small>
+        {/* a question or option without Tamil text is shown in English */}
+        <p className="question">{(isTamil && q.tamil.question) || q.question}</p>
+        {q.picture && <img className="picture" src={pictureOf(q)} alt={t('Picture of this question')} />}
+        <small>{t(hint[q.type])}</small>
 
         {q.type === 'written' && (
           <textarea
@@ -170,7 +175,7 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
             maxLength="3000"
             autoComplete="off"
             spellCheck="false"
-            aria-label="Your answer"
+            aria-label={t('Your answer')}
             onChange={typeAnswer}
           />
         )}
@@ -181,7 +186,7 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
             maxLength="200"
             autoComplete="off"
             spellCheck="false"
-            aria-label="Your answer"
+            aria-label={t('Your answer')}
             onChange={typeAnswer}
           />
         )}
@@ -194,17 +199,17 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
               onChange={() => choose(option)}
             />
             <span className="bubble">{'ABCDEF'[i]}</span>
-            <span>{option}</span>
+            <span>{(isTamil && q.tamil.options[i]) || option}</span>
           </label>
         ))}
 
         <div className="buttons">
           <button className="link" onClick={toggleMark}>
-            {marked.includes(q.id) ? 'Remove review mark' : 'Mark for review'}
+            {t(marked.includes(q.id) ? 'Remove review mark' : 'Mark for review')}
           </button>
           {isAnswered(q) && (
             <button className="link" onClick={() => setAnswer([])}>
-              Clear answer
+              {t('Clear answer')}
             </button>
           )}
         </div>
@@ -212,32 +217,32 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
 
       <footer className="paper-nav">
         <button className="plain" disabled={current === 0} onClick={() => goTo(current - 1)}>
-          Previous
+          {t('Previous')}
         </button>
         <button className="plain sheet-button" onClick={() => setSheetOpen(true)}>
-          {answered} of {questions.length} done
+          {t('{0} of {1} done', answered, questions.length)}
         </button>
         {current === questions.length - 1 && lastSection ? (
-          <button onClick={() => setAsking(true)}>Finish</button>
+          <button onClick={() => setAsking(true)}>{t('Finish')}</button>
         ) : (
           <button disabled={current === questions.length - 1} onClick={() => goTo(current + 1)}>
-            Next
+            {t('Next')}
           </button>
         )}
       </footer>
 
       <aside className={sheetOpen ? 'answer-sheet open' : 'answer-sheet'}>
         <div className="row">
-          <h2>Answer sheet</h2>
+          <h2>{t('Answer sheet')}</h2>
           <button className="link sheet-close" onClick={() => setSheetOpen(false)}>
-            Close
+            {t('Close')}
           </button>
         </div>
         <div className="numbers">
           {questions.map((item, i) => (
             <button
               key={item.id}
-              aria-label={`Question ${i + 1}${isAnswered(item) ? ', answered' : ''}`}
+              aria-label={t(isAnswered(item) ? 'Question {0}, answered' : 'Question {0}', i + 1)}
               onClick={() => goTo(i)}
               className={`bubble ${isAnswered(item) ? 'on' : ''} ${marked.includes(item.id) ? 'marked' : ''} ${i === current ? 'current' : ''}`}
             >
@@ -247,19 +252,19 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
         </div>
         <ul className="legend">
           <li>
-            <i className="bubble on" /> Answered {answered}
+            <i className="bubble on" /> {t('Answered {0}', answered)}
           </li>
           <li>
-            <i className="bubble" /> Not answered {questions.length - answered}
+            <i className="bubble" /> {t('Not answered {0}', questions.length - answered)}
           </li>
           <li>
-            <i className="bubble marked" /> For review {review}
+            <i className="bubble marked" /> {t('For review {0}', review)}
           </li>
         </ul>
         {lastSection ? (
-          <button onClick={() => setAsking(true)}>Submit test</button>
+          <button onClick={() => setAsking(true)}>{t('Submit test')}</button>
         ) : (
-          <p className="waiting">{section.next} opens when this time is over.</p>
+          <p className="waiting">{t('{0} opens when this time is over.', section.next)}</p>
         )}
       </aside>
 
@@ -270,17 +275,21 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
 
       {asking && (
         <div className="cover">
-          <section className="popup" role="dialog" aria-label="Submit your test?">
-            <h2>Submit your test?</h2>
+          <section className="popup" role="dialog" aria-label={t('Submit your test?')}>
+            <h2>{t('Submit your test?')}</h2>
             <p>
-              {answered} answered, {questions.length - answered} not answered, {review} marked for review. You cannot
-              come back after this.
+              {t(
+                '{0} answered, {1} not answered, {2} marked for review. You cannot come back after this.',
+                answered,
+                questions.length - answered,
+                review,
+              )}
             </p>
             <div className="buttons">
               <button className="plain" onClick={() => setAsking(false)}>
-                Keep writing
+                {t('Keep writing')}
               </button>
-              <button onClick={() => finish('Submitted by candidate')}>Submit test</button>
+              <button onClick={() => finish('Submitted by candidate')}>{t('Submit test')}</button>
             </div>
           </section>
         </div>
@@ -289,9 +298,9 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
       {left === 0 && (
         <div className="cover solid">
           <section className="popup" role="alert">
-            <h2>Time is over</h2>
-            <p>{lastSection ? 'Submitting your test.' : `Opening the next section: ${section.next}.`}</p>
-            {!online && <p className="error">No internet. Keep this page open, we are trying again.</p>}
+            <h2>{t('Time is over')}</h2>
+            <p>{lastSection ? t('Submitting your test') : t('Opening the next section: {0}.', section.next)}</p>
+            {!online && noInternet}
           </section>
         </div>
       )}
@@ -299,8 +308,8 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
       {warning && (
         <div className="cover solid">
           <section className="popup" role="alert">
-            <h2>{warning.title}</h2>
-            <p>{warning.text}</p>
+            <h2>{t(warning.title)}</h2>
+            <p>{t(warning.text)}</p>
             <strong>{warning.left}</strong>
           </section>
         </div>

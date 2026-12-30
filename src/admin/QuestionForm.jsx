@@ -14,14 +14,23 @@ async function shrinkPicture(file) {
   return canvas.toDataURL('image/jpeg', 0.85);
 }
 
-const startOptions = (type) => (type === 'truefalse' ? ['True', 'False'] : ['', '', '', '']);
+const emptyOption = { text: '', tamil: '', correct: false };
+const trueFalse = [
+  { text: 'True', tamil: 'சரி', correct: false },
+  { text: 'False', tamil: 'தவறு', correct: false },
+];
+const startOptions = (type) => (type === 'truefalse' ? trueFalse : Array(4).fill(emptyOption));
 
-export default function QuestionForm({ question, onSave, onCancel }) {
+// changes the saved question to the options of this form
+const readOptions = (q) =>
+  q.options.map((o) => ({ text: o, tamil: q.tamil.options[o] || '', correct: q.answer.includes(o) }));
+
+export default function QuestionForm({ question, showTamil, onSave, onCancel }) {
   const [type, setType] = useState(question?.type || 'single');
   const [text, setText] = useState(question?.question || '');
-  const [options, setOptions] = useState(question?.options.length ? question.options : startOptions());
-  const [correct, setCorrect] = useState(question ? question.options.map((o) => question.answer.includes(o)) : []); // [false, true, ...]
-  const [typed, setTyped] = useState(question?.type === 'text' ? question.answer[0] : '');
+  const [tamil, setTamil] = useState(question?.tamil.question || '');
+  const [options, setOptions] = useState(question?.options.length ? readOptions(question) : startOptions());
+  const [typed, setTyped] = useState(question?.type === 'text' ? question.answer : []); // [English, Tamil]
   const [marks, setMarks] = useState(question?.marks ?? 1);
   const [minus, setMinus] = useState(question?.minus_marks ?? 0);
   const [picture, setPicture] = useState(); // undefined: not changed, null: removed
@@ -31,20 +40,15 @@ export default function QuestionForm({ question, onSave, onCancel }) {
 
   function changeType(value) {
     if (value === 'truefalse' || type === 'truefalse') setOptions(startOptions(value));
-    setCorrect([]);
+    else setOptions(options.map((o) => ({ ...o, correct: false })));
     setType(value);
   }
 
-  const changeOption = (i, value) => setOptions(options.map((o, n) => (n === i ? value : o)));
+  const changeOption = (i, change) => setOptions(options.map((o, n) => (n === i ? { ...o, ...change } : o)));
 
   function markCorrect(i) {
-    if (type === 'multiple') setCorrect(options.map((_, n) => (n === i ? !correct[n] : Boolean(correct[n]))));
-    else setCorrect(options.map((_, n) => n === i));
-  }
-
-  function removeOption(i) {
-    setOptions(options.filter((_, n) => n !== i));
-    setCorrect(correct.filter((_, n) => n !== i));
+    if (type === 'multiple') changeOption(i, { correct: !options[i].correct });
+    else setOptions(options.map((o, n) => ({ ...o, correct: n === i })));
   }
 
   async function choosePicture(e) {
@@ -61,22 +65,24 @@ export default function QuestionForm({ question, onSave, onCancel }) {
   async function submit(e) {
     e.preventDefault();
     setError('');
-    const filled = options.map((o, i) => ({ text: o.trim(), correct: correct[i] })).filter((o) => o.text);
+    const filled = options.map((o) => ({ ...o, text: o.text.trim() })).filter((o) => o.text);
+    const correct = type === 'text' ? typed.map((a) => a?.trim()) : filled.filter((o) => o.correct).map((o) => o.text);
     try {
       await onSave({
         type: type === 'truefalse' ? 'single' : type,
         question: text,
         options: filled.map((o) => o.text),
-        answer: type === 'text' ? [typed.trim()] : filled.filter((o) => o.correct).map((o) => o.text),
+        answer: correct.filter(Boolean),
+        tamil: { question: tamil, options: Object.fromEntries(filled.map((o) => [o.text, o.tamil.trim()])) },
         marks,
         minus_marks: minus,
         picture,
       });
       // ready for the next question, marks and type stay the same
       setText('');
+      setTamil('');
       setOptions(startOptions(type));
-      setCorrect([]);
-      setTyped('');
+      setTyped([]);
       setPicture(undefined);
       box.current?.focus();
     } catch (err) {
@@ -84,6 +90,7 @@ export default function QuestionForm({ question, onSave, onCancel }) {
     }
   }
 
+  const hasOptions = !['text', 'written'].includes(type);
   return (
     <form className="box" onSubmit={submit}>
       <h2>{question ? 'Edit question' : 'Add a question'}</h2>
@@ -117,11 +124,11 @@ export default function QuestionForm({ question, onSave, onCancel }) {
       {type === 'text' && (
         <label>
           Correct answer
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <input value={typed[0] || ''} onChange={(e) => setTyped([e.target.value, typed[1]])} />
           <small>Capital letters, spaces and commas do not matter.</small>
         </label>
       )}
-      {!['text', 'written'].includes(type) && (
+      {hasOptions && (
         <fieldset>
           <legend>Options (press the letter of {type === 'multiple' ? 'every correct one' : 'the correct one'})</legend>
           {options.map((option, i) => (
@@ -131,18 +138,22 @@ export default function QuestionForm({ question, onSave, onCancel }) {
                   type={type === 'multiple' ? 'checkbox' : 'radio'}
                   name="correct"
                   aria-label={`Option ${i + 1} is correct`}
-                  checked={Boolean(correct[i])}
+                  checked={option.correct}
                   onChange={() => markCorrect(i)}
                 />
                 <span className="bubble">{'ABCDEF'[i]}</span>
               </label>
-              <input value={option} aria-label={`Option ${i + 1}`} onChange={(e) => changeOption(i, e.target.value)} />
+              <input
+                value={option.text}
+                aria-label={`Option ${i + 1}`}
+                onChange={(e) => changeOption(i, { text: e.target.value })}
+              />
               {options.length > 2 && (
                 <button
                   type="button"
                   className="link"
                   aria-label={`Remove option ${i + 1}`}
-                  onClick={() => removeOption(i)}
+                  onClick={() => setOptions(options.filter((_, n) => n !== i))}
                 >
                   Remove
                 </button>
@@ -150,12 +161,34 @@ export default function QuestionForm({ question, onSave, onCancel }) {
             </div>
           ))}
           {options.length < 6 && (
-            <button type="button" className="link" onClick={() => setOptions([...options, ''])}>
+            <button type="button" className="link" onClick={() => setOptions([...options, emptyOption])}>
               Add option
             </button>
           )}
         </fieldset>
       )}
+
+      <details open={showTamil}>
+        <summary>Tamil text</summary>
+        <small>For candidates who read in Tamil. If a box is empty, they see the English text.</small>
+        <label>
+          Question in Tamil
+          <textarea rows="3" value={tamil} onChange={(e) => setTamil(e.target.value)} />
+        </label>
+        {type === 'text' && (
+          <label>
+            Correct answer in Tamil
+            <input value={typed[1] || ''} onChange={(e) => setTyped([typed[0], e.target.value])} />
+          </label>
+        )}
+        {hasOptions &&
+          options.map((option, i) => (
+            <label key={i}>
+              Option {'ABCDEF'[i]} in Tamil
+              <input value={option.tamil} onChange={(e) => changeOption(i, { tamil: e.target.value })} />
+            </label>
+          ))}
+      </details>
 
       <div className="columns">
         <label>
@@ -172,7 +205,14 @@ export default function QuestionForm({ question, onSave, onCancel }) {
         {type !== 'written' && (
           <label>
             Cut for a wrong answer{' '}
-            <input type="number" min="0" step="0.01" value={minus} onChange={(e) => setMinus(e.target.value)} required />
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={minus}
+              onChange={(e) => setMinus(e.target.value)}
+              required
+            />
           </label>
         )}
       </div>

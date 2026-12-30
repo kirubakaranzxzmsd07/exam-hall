@@ -158,15 +158,19 @@ async function getPaper(test, me) {
     },
     left: section.left,
     // correct answers are never sent to the browser
-    questions: shuffle(questions, me.id).map((q) => ({
-      id: q.id,
-      type: q.type,
-      question: q.question,
-      picture: q.picture,
-      marks: q.marks,
-      minusMarks: q.minus_marks,
-      options: test.shuffle_options ? shuffle(q.options, `${me.id}-${q.id}`) : q.options,
-    })),
+    questions: shuffle(questions, me.id).map((q) => {
+      const options = test.shuffle_options ? shuffle(q.options, `${me.id}-${q.id}`) : q.options;
+      return {
+        id: q.id,
+        type: q.type,
+        question: q.question,
+        picture: q.picture,
+        marks: q.marks,
+        minusMarks: q.minus_marks,
+        options,
+        tamil: { question: q.tamil.question, options: options.map((o) => q.tamil.options[o]) }, // same order
+      };
+    }),
     answers: JSON.parse(me.answers || '{}'),
   };
 }

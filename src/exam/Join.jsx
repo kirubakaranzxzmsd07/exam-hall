@@ -9,7 +9,7 @@ function inputType(field) {
   return 'text';
 }
 
-export default function Join({ code, exam, onDone }) {
+export default function Join({ code, exam, onDone, t }) {
   const over = exam.status === 'ended';
   const [login, setLogin] = useState(over);
   const [error, setError] = useState('');
@@ -28,16 +28,14 @@ export default function Join({ code, exam, onDone }) {
   return (
     <main className="narrow">
       <h1>{exam.title}</h1>
-      <p>
-        {sum(exam.sections, 'questions')} questions in {sum(exam.sections, 'minutes')} minutes.
-      </p>
+      <p>{t('{0} questions in {1} minutes.', sum(exam.sections, 'questions'), sum(exam.sections, 'minutes'))}</p>
 
       <form className="box" key={login} onSubmit={submit}>
-        <h2>{login ? 'Log in' : 'Your details'}</h2>
+        <h2>{t(login ? 'Log in' : 'Your details')}</h2>
         {login ? (
           <>
             <label>
-              Exam ID <input name="examId" inputMode="numeric" required />
+              {t('Exam ID')} <input name="examId" inputMode="numeric" required />
             </label>
             <label>
               PIN <input name="pin" inputMode="numeric" maxLength="6" required />
@@ -46,12 +44,12 @@ export default function Join({ code, exam, onDone }) {
         ) : (
           exam.fields.map((field) => (
             <label key={field}>
-              {field} <input name={field} type={inputType(field)} maxLength="100" required />
+              {t(field)} <input name={field} type={inputType(field)} maxLength="100" required />
             </label>
           ))
         )}
-        {error && <p className="error">{error}</p>}
-        <button>{login ? 'Log in' : 'Send details'}</button>
+        {error && <p className="error">{t(error)}</p>}
+        <button>{t(login ? 'Log in' : 'Send details')}</button>
       </form>
 
       {!over && (
@@ -62,7 +60,7 @@ export default function Join({ code, exam, onDone }) {
             setError('');
           }}
         >
-          {login ? 'New here? Fill your details' : 'Already have an exam ID? Log in'}
+          {t(login ? 'New here? Fill your details' : 'Already have an exam ID? Log in')}
         </button>
       )}
     </main>

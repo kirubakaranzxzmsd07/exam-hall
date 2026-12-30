@@ -10,6 +10,7 @@ export default function Section({ test, section, send, onSaved }) {
   const [open, setOpen] = useState(draft && test.sections.length === 1 ? 'new' : null);
   const url = `/tests/${test.id}`;
   const questions = test.questions.filter((q) => q.section_id === section.id);
+  const showTamil = test.questions.some((q) => q.tamil.question);
 
   async function saveSection(form) {
     await api(`/admin${url}/sections/${section.id}`, 'PUT', form);
@@ -63,10 +64,11 @@ export default function Section({ test, section, send, onSaved }) {
         {questions.map((q) => (
           <li key={q.id}>
             {open === q.id ? (
-              <QuestionForm question={q} onSave={saveQuestion} onCancel={() => setOpen(null)} />
+              <QuestionForm question={q} showTamil={showTamil} onSave={saveQuestion} onCancel={() => setOpen(null)} />
             ) : (
               <>
                 <p className="question">{q.question}</p>
+                {q.tamil.question && <p className="question">{q.tamil.question}</p>}
                 {q.picture && (
                   <img className="picture" src={`/api/admin/pictures/${q.picture}`} alt="" loading="lazy" />
                 )}
@@ -74,9 +76,10 @@ export default function Section({ test, section, send, onSaved }) {
                   {q.options.map((o) => (
                     <li key={o} className={q.answer.includes(o) ? 'correct' : ''}>
                       <i className={q.answer.includes(o) ? 'bubble on' : 'bubble'} /> {o}
+                      {q.tamil.options[o] && ` / ${q.tamil.options[o]}`}
                     </li>
                   ))}
-                  {q.type === 'text' && <li className="correct">Answer: {q.answer[0]}</li>}
+                  {q.type === 'text' && <li className="correct">Answer: {q.answer.join(' / ')}</li>}
                   {q.type === 'written' && <li className="correct">Written answer, you give the marks</li>}
                 </ul>
                 <small>
@@ -102,7 +105,7 @@ export default function Section({ test, section, send, onSaved }) {
       {draft &&
         test.questions.length < 70 &&
         (open === 'new' ? (
-          <QuestionForm onSave={saveQuestion} onCancel={() => setOpen(null)} />
+          <QuestionForm showTamil={showTamil} onSave={saveQuestion} onCancel={() => setOpen(null)} />
         ) : (
           <button className="plain" onClick={() => setOpen('new')}>
             Add question

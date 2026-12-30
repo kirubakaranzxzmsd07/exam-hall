@@ -1,12 +1,14 @@
 import { sum } from '../api';
 
-export default function HallTicket({ exam, error, onStart }) {
+export default function HallTicket({ exam, error, onStart, t }) {
   const { me } = exam;
+  const questions = sum(exam.sections, 'questions');
+  const minutes = sum(exam.sections, 'minutes');
 
   return (
     <main className="ticket">
       {/* exam ID filled like an OMR sheet */}
-      <section className="exam-id" role="img" aria-label={`Exam ID ${me.examId}`}>
+      <section className="exam-id" role="img" aria-label={`${t('Exam ID')} ${me.examId}`}>
         {String(me.examId)
           .split('')
           .map((digit, i) => (
@@ -26,12 +28,12 @@ export default function HallTicket({ exam, error, onStart }) {
         <dl>
           {Object.entries(me.details).map(([label, value]) => (
             <div key={label}>
-              <dt>{label}</dt>
+              <dt>{t(label)}</dt>
               <dd>{value}</dd>
             </div>
           ))}
           <div>
-            <dt>Exam ID</dt>
+            <dt>{t('Exam ID')}</dt>
             <dd>{me.examId}</dd>
           </div>
           <div>
@@ -39,53 +41,52 @@ export default function HallTicket({ exam, error, onStart }) {
             <dd>{me.pin}</dd>
           </div>
         </dl>
-        <p>Note your exam ID and PIN. You need them to log in again.</p>
+        <p>{t('Note your exam ID and PIN. You need them to log in again.')}</p>
 
         {exam.sections.length > 1 && (
           <>
-            <h2>Sections</h2>
+            <h2>{t('Sections')}</h2>
             <ul className="section-list">
               {exam.sections.map((s) => (
                 <li key={s.id}>
                   {s.title}
-                  <span>
-                    {s.questions} questions, {s.minutes} minutes
-                  </span>
+                  <span>{t('{0} questions, {1} minutes', s.questions, s.minutes)}</span>
                 </li>
               ))}
             </ul>
           </>
         )}
 
-        <h2>Rules</h2>
+        <h2>{t('Rules')}</h2>
         <ul className="rules">
           <li>
-            {sum(exam.sections, 'questions')} questions in {sum(exam.sections, 'minutes')} minutes. The time runs from
-            when the admin starts the test.
+            {t('{0} questions in {1} minutes. The time runs from when the admin starts the test.', questions, minutes)}
           </li>
           {exam.sections.length > 1 && (
-            <li>When the time of a section is over, the next section opens by itself. You cannot go back.</li>
+            <li>{t('When the time of a section is over, the next section opens by itself. You cannot go back.')}</li>
           )}
           <li>
-            Do not leave the test screen. If you change the tab, open another app, close full screen or refresh, your
-            test is submitted at once.
+            {t(
+              'Do not leave the test screen. If you change the tab, open another app, close full screen or refresh, your test is submitted at once.',
+            )}
           </li>
           <li>
-            Do not answer phone calls or use the microphone of your keyboard. If you do, your test is submitted. Turn on Do
-            Not Disturb now.
+            {t(
+              'Do not answer phone calls or use the microphone of your keyboard. If you do, your test is submitted. Turn on Do Not Disturb now.',
+            )}
           </li>
-          <li>Your answers are saved by themselves.</li>
+          <li>{t('Your answers are saved by themselves.')}</li>
         </ul>
       </section>
 
       <footer>
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error">{t(error)}</p>}
         {exam.status === 'live' ? (
           <button className="big" onClick={onStart}>
-            Start test
+            {t('Start test')}
           </button>
         ) : (
-          <p className="waiting">Waiting for the admin to start the test. Keep this page open.</p>
+          <p className="waiting">{t('Waiting for the admin to start the test. Keep this page open.')}</p>
         )}
       </footer>
     </main>

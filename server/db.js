@@ -48,5 +48,9 @@ export async function setupDb() {
       `ALTER TABLE candidates ADD answered INT NOT NULL DEFAULT 0, ADD unchecked INT NOT NULL DEFAULT 0, ADD written TEXT`,
     );
   }
+
+  // version 2.1 had no Tamil
+  const [tamil] = await db.query("SHOW COLUMNS FROM questions LIKE 'tamil'");
+  if (!tamil.length) await db.query('ALTER TABLE questions ADD tamil TEXT');
   await db.end();
 }

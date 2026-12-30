@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS questions (
   question TEXT NOT NULL,
   options TEXT NOT NULL,                     -- JSON list, empty for typed answer
   answer TEXT NOT NULL,                      -- JSON list of correct answers
+  tamil TEXT,                                -- JSON { question, options: { "8 days": "8 நாட்கள்" } }
   marks DECIMAL(5,2) NOT NULL,
   minus_marks DECIMAL(5,2) NOT NULL,         -- cut for a wrong answer
   FOREIGN KEY (test_id) REFERENCES tests(id) ON DELETE CASCADE,

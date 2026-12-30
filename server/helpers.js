@@ -63,7 +63,12 @@ export async function getQuestions(testId) {
      WHERE q.test_id = ? ORDER BY q.id`,
     [testId],
   );
-  return rows.map((q) => ({ ...q, options: JSON.parse(q.options), answer: JSON.parse(q.answer) }));
+  return rows.map((q) => ({
+    ...q,
+    options: JSON.parse(q.options),
+    answer: JSON.parse(q.answer),
+    tamil: JSON.parse(q.tamil) || { question: '', options: {} },
+  }));
 }
 
 // Questions and pictures cannot change after the start, so they are read from the database only once.
@@ -80,10 +85,15 @@ export const getStartedQuestions = (testId) => once(`questions ${testId}`, () =>
 
 // ---------- marks ----------
 
-// capital letters, spaces and commas do not matter in typed answers
-const clean = (text) => String(text).toLowerCase().replace(/[\s,]/g, '');
+// Capital letters, spaces and commas do not matter in typed answers.
+// normalize: phones can store the same Tamil letter in two ways
+const clean = (text) => String(text).normalize().toLowerCase().replace(/[\s,]/g, '');
 
-export const isAnswered = (given) => [].concat(given ?? []).join('').trim() !== '';
+export const isAnswered = (given) =>
+  []
+    .concat(given ?? [])
+    .join('')
+    .trim() !== '';
 
 // gives the marks for one question, written answers get their marks from the admin
 export function checkAnswer(q, given) {
@@ -92,7 +102,7 @@ export function checkAnswer(q, given) {
 
   const correct =
     q.type === 'text'
-      ? clean(answer) === clean(q.answer)
+      ? q.answer.some((a) => clean(a) === clean(answer)) // English or Tamil
       : JSON.stringify(answer.sort()) === JSON.stringify([...q.answer].sort());
   return correct ? q.marks : -q.minus_marks;
 }

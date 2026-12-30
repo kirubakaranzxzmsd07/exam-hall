@@ -101,7 +101,8 @@ function readQuestion(body) {
   if (new Set(options).size !== options.length) fail(400, 'Two options are the same');
   if (!written && !answer.join('').trim()) fail(400, 'Set the correct answer');
   if (!(marks > 0 && minus >= 0)) fail(400, 'Check the marks');
-  return [type, question, JSON.stringify(options), JSON.stringify(answer), marks, minus];
+  const tamil = { question: String(body.tamil?.question || '').trim(), options: body.tamil?.options || {} };
+  return [type, question, JSON.stringify(options), JSON.stringify(answer), JSON.stringify(tamil), marks, minus];
 }
 
 // ---------- tests ----------
@@ -192,8 +193,8 @@ router.post('/tests/:id/copy', async (req, res) => {
     ]);
     for (const q of await query('SELECT id FROM questions WHERE section_id = ? ORDER BY id', [section.id])) {
       const newQuestion = await query(
-        `INSERT INTO questions (test_id, section_id, type, question, options, answer, marks, minus_marks)
-         SELECT ?, ?, type, question, options, answer, marks, minus_marks FROM questions WHERE id = ?`,
+        `INSERT INTO questions (test_id, section_id, type, question, options, answer, tamil, marks, minus_marks)
+         SELECT ?, ?, type, question, options, answer, tamil, marks, minus_marks FROM questions WHERE id = ?`,
         [copy.insertId, newSection.insertId, q.id],
       );
       await query('INSERT INTO pictures (question_id, data) SELECT ?, data FROM pictures WHERE question_id = ?', [
@@ -303,8 +304,8 @@ router.post('/tests/:id/questions', async (req, res) => {
 
   const picture = readPicture(req.body.picture);
   const { insertId } = await query(
-    `INSERT INTO questions (type, question, options, answer, marks, minus_marks, section_id, test_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO questions (type, question, options, answer, tamil, marks, minus_marks, section_id, test_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [...readQuestion(req.body), req.body.section_id, test.id],
   );
   await savePicture(insertId, picture);
@@ -315,7 +316,8 @@ router.put('/tests/:id/questions/:qid', async (req, res) => {
   const test = await getDraftTest(req.params.id);
   const picture = readPicture(req.body.picture);
   const result = await query(
-    'UPDATE questions SET type = ?, question = ?, options = ?, answer = ?, marks = ?, minus_marks = ? WHERE id = ? AND test_id = ?',
+    `UPDATE questions SET type = ?, question = ?, options = ?, answer = ?, tamil = ?, marks = ?, minus_marks = ?
+     WHERE id = ? AND test_id = ?`,
     [...readQuestion(req.body), req.params.qid, test.id],
   );
   if (!result.affectedRows) fail(404, 'Question not found');
@@ -372,7 +374,9 @@ router.post('/candidates/:id/accept', async (req, res) => {
 
 router.post('/tests/:id/accept', async (req, res) => {
   const test = await getTest(req.params.id);
-  const waiting = await query("SELECT id FROM candidates WHERE test_id = ? AND status = 'pending' ORDER BY id", [test.id]);
+  const waiting = await query("SELECT id FROM candidates WHERE test_id = ? AND status = 'pending' ORDER BY id", [
+    test.id,
+  ]);
   for (const c of waiting) await acceptCandidate(c.id, test);
   res.json({ ok: true });
 });

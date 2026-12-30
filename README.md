@@ -52,6 +52,9 @@ Open the https link it shows, with `/admin` at the end. The join link you copy t
 
 For questions with **Write the answer** the admin reads the answer in Results and gives the marks.
 
+Candidates can read the exam in English or Tamil and change it at any time. The marks are the same.
+Type the Tamil text of a question in **Tamil text**, or press **Translate to Tamil** (needs Chrome on a computer) and check it.
+
 A test can have sections (Aptitude, Reasoning...), each with its own time and pass marks.
 When the time of a section is over, the next one opens for everyone and nobody can go back.
 **Add 5 minutes** gives more time to the section that is open now, for example after an internet problem.
@@ -64,4 +67,4 @@ After a power cut or a mistake, press **Allow again** in Candidates. Old answers
 
 - `server` - API and database (`upgrade.sql` changes a version 1 database)
 - `src/admin` - admin pages
-- `src/exam` - candidate pages (`examLock.js` is the screen lock)
+- `src/exam` - candidate pages (`examLock.js` is the screen lock, `language.js` has the Tamil sentences)
