@@ -16,13 +16,16 @@ export default function Exam() {
 
   const load = () => api('/exam/' + code).then(setExam, (err) => err.status && setError(err.message));
 
-  // checks every 3 seconds if the admin accepted, started the test or published the result
+  // checks every 3 seconds if the admin accepted or started the test, after the test every 30 seconds for the result
+  const wait = exam?.status === 'ended' ? 30000 : 3000;
   useEffect(() => {
     if (paper) return;
     load();
-    const timer = setInterval(load, 3000);
+    const timer = setInterval(() => {
+      if (!document.hidden) load();
+    }, wait);
     return () => clearInterval(timer);
-  }, [paper]);
+  }, [paper, wait]);
 
   async function start() {
     setError('');

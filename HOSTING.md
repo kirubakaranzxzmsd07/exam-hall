@@ -1,108 +1,110 @@
-# Free 24x7 hosting with your own domain
+# Free online hosting with your own domain
 
-The app and its MySQL database run on Northflank's free plan. It does not sleep, and your computer can be off.
+The app runs on Render and the database runs on TiDB Cloud. Your computer can be off.
 
-- Cost: ₹0. Northflank asks for a debit or credit card, only to stop fake accounts.
-- Choose the **Developer Sandbox** plan. Do not choose **Pay as you go**.
-- It is a free plan, so there is no uptime promise. Do a trial before an important exam.
+- Cost: ₹0. Both have a free plan and no card is needed. Do not add a card, then nothing can be charged.
+- The free app sleeps after 15 minutes without visitors. The next visitor waits about 1 minute, then it is fast again. It does not sleep during an exam.
+- Free plans have no uptime promise, and Render can restart a free app at any time. Answers are safe and candidates continue after a restart. Do a trial before an important exam.
 - The online database starts empty. Tests on your computer are not moved.
 
-No card? Use `HOSTING-OWN-PC.md`.
+## Part 1: Make the database on TiDB Cloud
 
-## Part 1: Put the project on GitHub
+1. Open https://tidbcloud.com/signup and sign up. You can use your Google or GitHub account.
+2. On the **My TiDB** page press **Create Resource**. If a database is already there in another region, do not use it.
+3. Choose the **Starter** plan and keep **MySQL Compatible**.
+4. Type the name `exam-db`, choose **AWS** and the region **Singapore**.
+5. Keep the spending limit at **0**.
+6. Press **Create** and wait about 30 seconds.
+7. Open `exam-db` and press **Connect** (top right). Keep the connection type **Public** and choose **General** in **Connect With**.
+8. Press **Generate Password** and save the password in a safe place. It is shown only one time.
+9. Keep this page open. You need the host, port, username and password in part 3.
 
-1. On github.com press **New repository**. Name it `exam-hall`, choose **Private** and press **Create repository**.
-2. In the project folder run these. Use your own repository link in the fifth line.
+## Part 2: Put the code on GitHub
+
+Render takes the code from your GitHub repository. In the project folder run:
 
 ```
-git init
 git add .
-git commit -m "Exam Hall version 2"
-git branch -M main
-git remote add origin YOUR_REPO_LINK
-git push -u origin main
+git commit -m "Ready for Render and TiDB Cloud"
+git push
 ```
 
 Your `.env` file is not uploaded.
 
-## Part 2: Make the Northflank account
+## Part 3: Start the app on Render
 
-1. Open https://northflank.com and press **Start free**.
-2. When it asks for a plan, choose **Developer Sandbox**.
-3. Add your card.
-4. Link your GitHub account and allow only the `exam-hall` repository.
+1. Open https://dashboard.render.com and sign up with your GitHub account.
+2. Press **New** and choose **Web Service**.
+3. Choose **Git Provider**, connect GitHub, allow only the `exam-hall` repository and select it.
+4. Fill the form:
 
-## Part 3: Make the project
+| Field    | Value                                                  |
+| -------- | ------------------------------------------------------ |
+| Name     | `exam-hall`                                            |
+| Language | **Docker**                                             |
+| Branch   | `main`                                                 |
+| Region   | **Singapore** (near the database, cannot change later) |
+| Plan     | **Free**                                               |
 
-1. Press **Create project** and type the name `exam`.
-2. Choose the region **Asia South Delhi**. It cannot be changed later.
-3. Press **Create project**.
+5. Add these 8 environment variables. If you do not see the place for them, open **Advanced**. They are the same settings as in your `.env` file.
 
-## Part 4: Make the database
+| Key              | Value                                                                  |
+| ---------------- | ---------------------------------------------------------------------- |
+| `DB_HOST`        | host from TiDB, like `gateway01.ap-southeast-1.prod.aws.tidbcloud.com` |
+| `DB_PORT`        | `4000`                                                                 |
+| `DB_USER`        | full username from TiDB, like `2aEp24QWEDLqRFs.root`                   |
+| `DB_PASSWORD`    | password from TiDB                                                     |
+| `DB_NAME`        | `exam_hall` (the app makes this database by itself)                    |
+| `DB_SSL`         | `true`                                                                 |
+| `ADMIN_USER`     | `admin`                                                                |
+| `ADMIN_PASSWORD` | a strong password that you choose                                      |
 
-1. In the project open the **Create new** menu (top right) and choose **Addon**.
-2. Choose **MySQL**, type the name `exam-db` and choose the newest **8.4** version.
-3. Keep **TLS** and public access off. Then only your app can reach the database.
-4. In resources choose the plan with 512 MB memory (`nf-compute-20`) and 4 GB storage.
-5. Create it and wait until it shows **Running**.
+6. Press **Deploy web service**. The first time takes a few minutes. Wait until it shows **Live**.
+7. Your address is at the top of the page, like `https://exam-hall.onrender.com`. Open it with `/admin` at the end and log in.
 
-## Part 5: Give the settings
+## Part 4: Use your own domain
 
-These are the same settings as in your `.env` file.
+1. In Render open your service, go to **Settings > Custom Domains** and press **+ Add Custom Domain**.
+2. Type `exam.yourdomain.com` and press **Save**.
+3. In another tab, log in where you bought the domain (GoDaddy, Hostinger, BigRock...) and open its **DNS** page. Add this record:
 
-1. Open **Create new** and choose **Secret group**. Type the name `exam-settings`.
-2. Add 2 secrets:
+| Type  | Name   | Value                                                               |
+| ----- | ------ | ------------------------------------------------------------------- |
+| CNAME | `exam` | your Render address without `https://`, like `exam-hall.onrender.com` |
 
-| Key              | Value                             |
-| ---------------- | --------------------------------- |
-| `ADMIN_USER`     | `admin`                           |
-| `ADMIN_PASSWORD` | a strong password that you choose |
+If your DNS is on Cloudflare, choose **DNS only** for this record.
 
-3. In linked addons press **Configure** on `exam-db`, tick these 5 and type the alias for each one:
+4. Go back to Render and press **Verify**. If it does not work, wait 10 minutes and try again.
+5. Open `https://exam.yourdomain.com/admin`. The https lock comes by itself.
 
-| Secret     | Alias         |
-| ---------- | ------------- |
-| `HOST`     | `DB_HOST`     |
-| `PORT`     | `DB_PORT`     |
-| `USERNAME` | `DB_USER`     |
-| `PASSWORD` | `DB_PASSWORD` |
-| `DATABASE` | `DB_NAME`     |
+Your old website and email on this domain are not changed, because you only add 1 new record.
 
-4. Create the secret group.
+## On the exam day
 
-## Part 6: Start the app
+1. Open the admin page 5 minutes before you need it. This wakes up the app.
+2. Log in again if it asks. The admin is logged out when the app sleeps or restarts.
+3. Copy the join link from `https://exam.yourdomain.com/admin` and share it.
+4. After the exam press **Download Excel** and keep the file as your backup.
 
-1. Open **Create new**, choose **Service**, then **Combined**.
-2. Type the name `exam-web`, choose the `exam-hall` repository and the `main` branch.
-3. In build options choose **Dockerfile**.
-4. In networking, port `4000` must be there as **HTTP** and public. It is added by itself.
-5. Press **Create service**. The first build takes a few minutes.
-6. Open the address at the top of the page (it ends with `code.run`) with `/admin` at the end, and log in.
+When you change the code, push it to GitHub and the new version goes online by itself. Do not push during an exam.
 
-## Part 7: Use your own domain
+## Free limits in a month
 
-1. Open **Domains** in your Northflank account and add `yourdomain.com`. It shows a **TXT** record.
-2. In another tab, log in where you bought the domain (GoDaddy, Hostinger, BigRock...) and open its **DNS** page. Add that TXT record.
-3. Go back to Northflank and press **Verify**. If it does not work, wait 10 minutes and try again.
-4. Now add the subdomain `exam`. It shows a **CNAME** record. Add it on the same DNS page and press **Verify**.
-5. Open the service `exam-web`, then **Configure > Networking**. Under port 4000 open **Custom domains & security rules**, press **Choose a domain**, select `exam.yourdomain.com` and save.
-6. Open `https://exam.yourdomain.com/admin`. The https lock comes by itself.
+|            | Free          | One exam (70 people, 1 hour) |
+| ---------- | ------------- | ---------------------------- |
+| Render     | 5 GB data     | about 0.2 GB                 |
+| TiDB Cloud | 50 million RU | about 1 million RU           |
 
-Your old website and email on this domain are not changed, because you only add 2 new records.
-
-## After that
-
-- Copy the join link from `https://exam.yourdomain.com/admin` and share it.
-- After every exam press **Download Excel** and keep the file as your backup.
-- When you change the code, push it to GitHub and the new version goes online by itself. Do not push during an exam.
+So about 20 full exams in a month are free. If a limit is used up, the app stops until the next month.
 
 ## Problems
 
-Open the service `exam-web` and look at its logs.
+In Render open your service and look at **Logs**. To correct a value open **Environment**, change it and choose **Save and deploy**.
 
-| You see                        | What to do                                                         |
-| ------------------------------ | ------------------------------------------------------------------ |
-| `Set ADMIN_PASSWORD`           | Add `ADMIN_PASSWORD` in the secret group, then restart the service |
-| `Access denied` or `ENOTFOUND` | Check the 5 alias names in part 5, then restart the service        |
-| `ECONNREFUSED`                 | Wait until the database shows **Running**                          |
-| The page does not open         | Check that port 4000 is public in **Configure > Networking**       |
+| You see                                       | What to do                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------ |
+| `Set ADMIN_PASSWORD`                          | Add `ADMIN_PASSWORD`                                                     |
+| `insecure transport are prohibited`           | `DB_SSL` must be `true` in small letters                                 |
+| `Access denied` or `Missing user name prefix` | Copy `DB_USER` (with the letters before `.root`) and `DB_PASSWORD` again |
+| `ENOTFOUND` or `ETIMEDOUT`                    | Check `DB_HOST` and `DB_PORT`                                            |
+| A loading page for about 1 minute             | Normal, the app was sleeping                                             |

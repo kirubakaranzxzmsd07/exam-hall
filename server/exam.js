@@ -13,12 +13,14 @@ import {
   isOver,
   shuffle,
   submitTest,
+  visitorIp,
 } from './helpers.js';
 
 const router = Router();
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 300,
+  keyGenerator: visitorIp,
   message: { error: 'Too many tries. Wait 15 minutes.' },
 });
 

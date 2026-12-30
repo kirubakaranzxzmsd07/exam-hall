@@ -31,8 +31,8 @@ Run the 3 commands above again. Your old tests and results are changed to versio
 
 Phones need an https link.
 
-- `HOSTING.md`: free 24x7 hosting with your own domain
-- `HOSTING-OWN-PC.md`: free hosting on your own computer, no card needed
+- `HOSTING.md`: free online hosting with your own domain (Render and TiDB Cloud)
+- `HOSTING-OWN-PC.md`: free hosting on your own computer
 
 For a quick trial without a domain, keep `npm start` running and in another terminal run
 

@@ -19,12 +19,16 @@ export default function TestPage() {
 
   const load = () => api('/admin/tests/' + id).then(setTest, (err) => err.status < 500 && navigate('/admin'));
 
-  // gets new candidates and live status every 2 seconds
+  // gets new candidates and live status every 2 seconds, but not when the test is over or this tab is in the background
+  const over = test?.status === 'ended';
   useEffect(() => {
     load();
-    const timer = setInterval(load, 2000);
+    if (over) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) load();
+    }, 2000);
     return () => clearInterval(timer);
-  }, [id]);
+  }, [id, over]);
 
   // saves a change and shows the new data
   async function send(url, method, body) {
@@ -33,6 +37,7 @@ export default function TestPage() {
       await api('/admin' + url, method, body);
       await load();
     } catch (err) {
+      if (err.status === 401) navigate('/admin'); // logged out, the server was restarted
       setError(err.message);
     }
   }

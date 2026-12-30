@@ -1,7 +1,7 @@
 import fs from 'fs';
 import mysql from 'mysql2/promise';
 
-const { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME } = process.env;
+const { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, DB_SSL } = process.env;
 const login = {
   host: DB_HOST,
   port: DB_PORT,
@@ -9,7 +9,15 @@ const login = {
   password: DB_PASSWORD,
   allowPublicKeyRetrieval: true, // MySQL 8 login needs this on the same computer or private network
 };
-const pool = mysql.createPool({ ...login, database: DB_NAME, decimalNumbers: true });
+// an online database (TiDB Cloud) needs a safe connection
+if (DB_SSL === 'true') login.ssl = { minVersion: 'TLSv1.2', verifyIdentity: true };
+
+const pool = mysql.createPool({
+  ...login,
+  database: DB_NAME,
+  decimalNumbers: true,
+  maxIdle: 9, // below the limit of 10, so unused connections are closed after a minute. TiDB Cloud drops old ones
+});
 
 export async function query(sql, values) {
   const [rows] = await pool.execute(sql, values);

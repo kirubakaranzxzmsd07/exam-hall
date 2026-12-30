@@ -12,6 +12,7 @@ import {
   getSections,
   getTimetable,
   isOver,
+  visitorIp,
 } from './helpers.js';
 
 const router = Router();
@@ -22,6 +23,7 @@ const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   skipSuccessfulRequests: true,
+  keyGenerator: visitorIp,
   message: { error: 'Too many wrong tries. Wait 15 minutes.' },
 });
 
@@ -154,6 +156,7 @@ router.put('/tests/:id', async (req, res) => {
 });
 
 router.delete('/tests/:id', async (req, res) => {
+  await query('DELETE FROM candidates WHERE test_id = ?', [req.params.id]);
   await query('DELETE FROM tests WHERE id = ?', [req.params.id]);
   res.json({ ok: true });
 });

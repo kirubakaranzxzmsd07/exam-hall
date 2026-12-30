@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { ipKeyGenerator } from 'express-rate-limit';
 import { query } from './db.js';
 
 // stops the request and shows this message on the screen
@@ -7,6 +8,9 @@ export function fail(status, message) {
 }
 
 export const isOver = (test) => Date.now() >= test.ends_at;
+
+// Used to limit wrong logins. Render and the Cloudflare tunnel send the real address of the visitor in this header.
+export const visitorIp = (req) => ipKeyGenerator(req.get('cf-connecting-ip') || req.ip);
 
 export const addLog = (candidateId, event) =>
   query('INSERT INTO logs (candidate_id, event, time) VALUES (?, ?, ?)', [candidateId, event, Date.now()]);
