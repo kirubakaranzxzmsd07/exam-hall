@@ -1,0 +1,65 @@
+# Exam Hall
+
+Online exam app for 50 to 70 candidates. Works on mobile and laptop.
+Made with React, Node/Express and MySQL.
+
+## Setup
+
+You need Node 22 or newer and MySQL.
+
+1. Copy `.env.example` and name the copy `.env`
+2. Fill your MySQL password and choose an admin password in `.env`
+3. Run
+
+```
+npm install
+npm run build
+npm start
+```
+
+4. Open http://localhost:4000/admin
+
+The database and tables are created on the first run.
+
+For development use `npm run dev` and open http://localhost:5173/admin
+
+## Update from version 1
+
+Run the 3 commands above again. Your old tests and results are changed to version 2 by themselves on the first start.
+
+## Hosting
+
+Phones need an https link.
+
+- `HOSTING.md`: free 24x7 hosting with your own domain
+- `HOSTING-OWN-PC.md`: free hosting on your own computer, no card needed
+
+For a quick trial without a domain, keep `npm start` running and in another terminal run
+
+```
+npx cloudflared tunnel --url http://localhost:4000
+```
+
+Open the https link it shows, with `/admin` at the end. The join link you copy there works on any phone.
+
+## How a test runs
+
+1. Admin makes a test and adds questions (up to 70), one by one or from an Excel file. A question can have a picture
+2. Admin shares the join link and candidates send their details
+3. Admin accepts them, each one gets an ID (7001, 7002...)
+4. Admin starts the test. Everyone gets the same questions in a different order
+5. Test over: marks are counted, admin can change them, download them in Excel and publish the result
+
+A test can have sections (Aptitude, Reasoning...), each with its own time and pass marks.
+When the time of a section is over, the next one opens for everyone and nobody can go back.
+**Add 5 minutes** gives more time to the section that is open now, for example after an internet problem.
+**Copy test** makes the same test again with a new link for the next batch.
+
+The test is submitted by itself if the candidate changes the tab or app, refreshes, closes full screen, answers a call, or the time is over.
+After a power cut or a mistake, press **Allow again** in Candidates. Old answers are kept.
+
+## Folders
+
+- `server` - API and database (`upgrade.sql` changes a version 1 database)
+- `src/admin` - admin pages
+- `src/exam` - candidate pages (`examLock.js` is the screen lock)

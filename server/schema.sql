@@ -1,0 +1,70 @@
+CREATE TABLE IF NOT EXISTS tests (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  code VARCHAR(12) NOT NULL UNIQUE,          -- used in the join link
+  title VARCHAR(120) NOT NULL,
+  fields VARCHAR(500) NOT NULL,              -- details to collect: Full name, Email, Phone
+  first_id INT NOT NULL,                     -- 7001
+  seats INT NOT NULL,                        -- 70 means 7001 to 7070
+  shuffle_options BOOLEAN NOT NULL,
+  status ENUM('draft', 'live', 'ended') NOT NULL DEFAULT 'draft',
+  started_at BIGINT,                         -- all times are saved in milliseconds
+  ends_at BIGINT,
+  pass_marks DECIMAL(6,2),                   -- for the total
+  result_out BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS sections (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  test_id INT NOT NULL,
+  title VARCHAR(80) NOT NULL,                -- Aptitude, Reasoning, English
+  minutes INT NOT NULL,                      -- time limit of this section
+  extra INT NOT NULL DEFAULT 0,              -- minutes added by the admin during the test
+  pass_marks DECIMAL(6,2),
+  FOREIGN KEY (test_id) REFERENCES tests(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS questions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  test_id INT NOT NULL,
+  section_id INT NOT NULL,
+  type ENUM('single', 'multiple', 'text') NOT NULL,
+  question TEXT NOT NULL,
+  options TEXT NOT NULL,                     -- JSON list, empty for typed answer
+  answer TEXT NOT NULL,                      -- JSON list of correct answers
+  marks DECIMAL(5,2) NOT NULL,
+  minus_marks DECIMAL(5,2) NOT NULL,         -- cut for a wrong answer
+  FOREIGN KEY (test_id) REFERENCES tests(id) ON DELETE CASCADE,
+  FOREIGN KEY (section_id) REFERENCES sections(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS pictures (
+  id INT AUTO_INCREMENT PRIMARY KEY,         -- a changed picture gets a new id, so the browser never shows the old one
+  question_id INT NOT NULL UNIQUE,
+  data MEDIUMBLOB NOT NULL,                  -- JPG file
+  FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS candidates (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  test_id INT NOT NULL,
+  exam_id INT,                               -- 7001, 7002... given when admin accepts
+  pin CHAR(6) NOT NULL,                      -- to log in again
+  token CHAR(36) NOT NULL UNIQUE,            -- saved in the browser, only one device works
+  details TEXT NOT NULL,                     -- JSON { "Full name": "Priya" }
+  status ENUM('pending', 'accepted', 'rejected', 'writing', 'submitted') NOT NULL DEFAULT 'pending',
+  answers MEDIUMTEXT,                        -- JSON { questionId: ["answer"] }
+  reason VARCHAR(100),                       -- why the test was submitted
+  score TEXT,                                -- marks counted by the system, JSON { sectionId: marks }
+  final_score TEXT,                          -- marks after admin change, JSON { sectionId: marks }
+  last_seen BIGINT,
+  UNIQUE (test_id, exam_id),
+  FOREIGN KEY (test_id) REFERENCES tests(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  candidate_id INT NOT NULL,
+  event VARCHAR(150) NOT NULL,
+  time BIGINT NOT NULL,
+  FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE CASCADE
+);
