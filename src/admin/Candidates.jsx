@@ -20,10 +20,15 @@ export default function Candidates({ test, send }) {
 
   return (
     <>
-      <p>
-        {count('pending')} waiting, {count('accepted')} accepted, {count('writing')} writing, {count('submitted')}{' '}
-        submitted.
-      </p>
+      <div className="row">
+        <p>
+          {count('pending')} waiting, {count('accepted')} accepted, {count('writing')} writing, {count('submitted')}{' '}
+          submitted.
+        </p>
+        {count('pending') > 1 && test.status !== 'ended' && (
+          <button onClick={() => send(`/tests/${test.id}/accept`, 'POST')}>Accept all {count('pending')}</button>
+        )}
+      </div>
       <table>
         <thead>
           <tr>
@@ -74,7 +79,7 @@ export default function Candidates({ test, send }) {
           ))}
         </tbody>
       </table>
-      {open && <AnswerSheet candidate={open} sections={test.sections} onClose={() => setOpen(null)} />}
+      {open && <AnswerSheet candidate={open} test={test} onClose={() => setOpen(null)} />}
     </>
   );
 }

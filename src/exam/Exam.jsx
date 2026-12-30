@@ -50,13 +50,7 @@ export default function Exam() {
 
   if (paper) return <Paper code={code} title={exam.title} me={exam.me} firstPaper={paper} onClose={closePaper} />;
   if (!exam)
-    return (
-      error && (
-        <main className="narrow">
-          <p className="error">{error}</p>
-        </main>
-      )
-    );
+    return <main className="narrow">{error ? <p className="error">{error}</p> : <p className="loading">Loading</p>}</main>;
 
   const { me, result } = exam;
   const missed = exam.status === 'ended' && ['pending', 'accepted', 'rejected'].includes(me?.status);

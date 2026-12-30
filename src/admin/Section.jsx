@@ -77,9 +77,11 @@ export default function Section({ test, section, send, onSaved }) {
                     </li>
                   ))}
                   {q.type === 'text' && <li className="correct">Answer: {q.answer[0]}</li>}
+                  {q.type === 'written' && <li className="correct">Written answer, you give the marks</li>}
                 </ul>
                 <small>
-                  Marks: {q.marks}, cut for a wrong answer: {q.minus_marks}
+                  Marks: {q.marks}
+                  {q.type !== 'written' && `, cut for a wrong answer: ${q.minus_marks}`}
                 </small>
                 {draft && (
                   <span className="buttons">

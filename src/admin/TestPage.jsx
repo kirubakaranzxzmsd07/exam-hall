@@ -60,7 +60,7 @@ export default function TestPage() {
     window.location.href = `/admin/tests/${newId}`; // opens it fresh, without the old forms
   }
 
-  if (!test) return null;
+  if (!test) return <p className="loading">Loading</p>;
 
   const link = `${window.location.origin}/exam/${test.code}`;
   const waiting = test.candidates.filter((c) => c.status === 'pending').length;

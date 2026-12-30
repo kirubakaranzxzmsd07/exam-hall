@@ -82,6 +82,7 @@ label small { font-weight: 400; margin-top: 4px; }
 fieldset { margin: 0; padding: 0; border: 0; }
 legend { padding: 0; font-weight: 600; }
 
+.loading { padding: 40px 24px; text-align: center; color: var(--soft); }
 .error { padding: 10px 14px; border-left: 4px solid var(--red); background: #fdecec; color: #7d0d15; }
 .error ul { margin-top: 6px; padding-left: 20px; list-style: disc; }
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -137,6 +138,7 @@ legend { padding: 0; font-weight: 600; }
 .list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .list a { flex: 1 1 260px; font-size: 19px; font-weight: 600; }
 .list span { color: var(--soft); }
+.list .status { min-width: 96px; }
 
 .status { font-weight: 600; color: var(--soft); }
 .status.live, .list .status.live { color: var(--green); }
@@ -182,6 +184,13 @@ td button { min-height: 36px; padding: 2px 14px; }
 .state.offline, .state.rejected { color: var(--red); font-weight: 600; }
 .final-marks { display: flex; align-items: center; gap: 8px; }
 .final-marks input { width: 96px; min-height: 36px; margin: 0; }
+/* written answers on the answer sheet, the admin gives the marks */
+.written { display: grid; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.written .given { padding: 10px 14px; background: var(--tint); white-space: pre-wrap; overflow-wrap: anywhere; }
+.written label { display: flex; align-items: center; gap: 10px; }
+.written input { width: 96px; margin: 0; }
+.written + button { margin-top: 14px; }
+.unchecked { padding: 2px 8px; border-radius: 3px; background: var(--marker); }
 .Pass { color: var(--green); }
 .Fail { color: var(--red); }
 .logs time { display: inline-block; min-width: 100px; color: var(--soft); }
@@ -245,6 +254,7 @@ td button { min-height: 36px; padding: 2px 14px; }
 .paper-question small { margin-bottom: 8px; }
 .paper-question .option:has(:checked) { background: var(--tint); }
 .paper-question .typed { max-width: 420px; margin: 12px 0; font-size: 20px; }
+.paper-question textarea.typed { max-width: 760px; font-size: 18px; resize: none; }
 .paper-question .buttons { margin-top: 14px; gap: 8px 28px; }
 
 .paper-nav { grid-area: nav; background: #fff; display: flex; justify-content: space-between; gap: 12px; padding: 10px clamp(20px, 5vw, 64px); border-top: 1px solid var(--line); }

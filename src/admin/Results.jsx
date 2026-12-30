@@ -12,11 +12,18 @@ export default function Results({ test, send }) {
   );
   const many = test.sections.length > 1;
   const total = sum(test.sections, 'marks');
+  const unchecked = sum(test.candidates, 'unchecked');
 
   if (test.status !== 'ended') return <p>Results will be ready here when the test is over.</p>;
 
   const save = (show) =>
     send(`/tests/${test.id}/result`, 'PUT', { pass_marks: passMarks, sections: sectionPass, result_out: show });
+
+  function publish() {
+    if (!test.result_out && unchecked && !window.confirm(`Written answers without marks: ${unchecked}. Publish anyway?`))
+      return;
+    save(!test.result_out);
+  }
 
   return (
     <>
@@ -49,12 +56,18 @@ export default function Results({ test, send }) {
           <button className="plain" onClick={() => downloadResult(test)}>
             Download Excel
           </button>
-          <button onClick={() => save(!test.result_out)}>{test.result_out ? 'Hide result' : 'Publish result'}</button>
+          <button onClick={publish}>{test.result_out ? 'Hide result' : 'Publish result'}</button>
           <span className={test.result_out ? 'status live' : 'status'}>
             {test.result_out ? 'Candidates can see the result' : 'Hidden from candidates'}
           </span>
         </div>
       </section>
+
+      {unchecked > 0 && (
+        <p>
+          <b className="unchecked">Written answers to check: {unchecked}</b> Press Check, read the answer and give the marks.
+        </p>
+      )}
 
       <div className="scroll">
         <table>
@@ -104,8 +117,8 @@ export default function Results({ test, send }) {
                 <td data-label="How it ended">{c.reason}</td>
                 <td className="buttons">
                   {c.result && (
-                    <button className="link" onClick={() => setOpen(c)}>
-                      View
+                    <button className={c.unchecked ? '' : 'link'} onClick={() => setOpen(c)}>
+                      {c.unchecked ? 'Check' : 'View'}
                     </button>
                   )}
                 </td>
@@ -114,7 +127,7 @@ export default function Results({ test, send }) {
           </tbody>
         </table>
       </div>
-      {open && <AnswerSheet candidate={open} sections={test.sections} onClose={() => setOpen(null)} />}
+      {open && <AnswerSheet candidate={open} test={test} send={send} onClose={() => setOpen(null)} />}
     </>
   );
 }

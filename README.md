@@ -44,18 +44,20 @@ Open the https link it shows, with `/admin` at the end. The join link you copy t
 
 ## How a test runs
 
-1. Admin makes a test and adds questions (up to 70), one by one or from an Excel file. A question can have a picture
+1. Admin makes a test and adds questions (up to 70). A question can have a picture
 2. Admin shares the join link and candidates send their details
-3. Admin accepts them, each one gets an ID (7001, 7002...)
+3. Admin accepts them one by one or all together, each one gets an ID (7001, 7002...)
 4. Admin starts the test. Everyone gets the same questions in a different order
 5. Test over: marks are counted, admin can change them, download them in Excel and publish the result
+
+For questions with **Write the answer** the admin reads the answer in Results and gives the marks.
 
 A test can have sections (Aptitude, Reasoning...), each with its own time and pass marks.
 When the time of a section is over, the next one opens for everyone and nobody can go back.
 **Add 5 minutes** gives more time to the section that is open now, for example after an internet problem.
 **Copy test** makes the same test again with a new link for the next batch.
 
-The test is submitted by itself if the candidate changes the tab or app, refreshes, closes full screen, answers a call, or the time is over.
+The test is submitted by itself if the candidate changes the tab or app, refreshes, closes full screen, answers a call, uses the microphone of the keyboard, or the time is over.
 After a power cut or a mistake, press **Allow again** in Candidates. Old answers are kept.
 
 ## Folders

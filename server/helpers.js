@@ -22,7 +22,9 @@ export function shuffle(list, seed) {
       .createHash('md5')
       .update(seed + JSON.stringify(item))
       .digest('hex');
-  return [...list].sort((a, b) => (rank(a) < rank(b) ? -1 : 1));
+  // the rank is counted only once for each item, this is much faster
+  const ranked = list.map((item) => ({ item, rank: rank(item) }));
+  return ranked.sort((a, b) => (a.rank < b.rank ? -1 : 1)).map((r) => r.item);
 }
 
 // ---------- sections and questions ----------
@@ -64,15 +66,29 @@ export async function getQuestions(testId) {
   return rows.map((q) => ({ ...q, options: JSON.parse(q.options), answer: JSON.parse(q.answer) }));
 }
 
+// Questions and pictures cannot change after the start, so they are read from the database only once.
+const memory = new Map();
+export function once(key, load) {
+  if (!memory.has(key)) {
+    const result = load();
+    result.catch(() => memory.delete(key)); // try again the next time
+    memory.set(key, result);
+  }
+  return memory.get(key);
+}
+export const getStartedQuestions = (testId) => once(`questions ${testId}`, () => getQuestions(testId));
+
 // ---------- marks ----------
 
 // capital letters, spaces and commas do not matter in typed answers
 const clean = (text) => String(text).toLowerCase().replace(/[\s,]/g, '');
 
-// gives the marks for one question
+export const isAnswered = (given) => [].concat(given ?? []).join('').trim() !== '';
+
+// gives the marks for one question, written answers get their marks from the admin
 export function checkAnswer(q, given) {
-  const answer = [].concat(given ?? []);
-  if (!answer.join('').trim()) return 0;
+  if (!isAnswered(given) || q.type === 'written') return 0;
+  const answer = [].concat(given);
 
   const correct =
     q.type === 'text'
@@ -81,7 +97,7 @@ export function checkAnswer(q, given) {
   return correct ? q.marks : -q.minus_marks;
 }
 
-const round = (number) => Math.round(number * 100) / 100;
+export const round = (number) => Math.round(number * 100) / 100;
 
 // total and pass or fail. Needs the pass marks of the total and of every section.
 export function getResult(test, sections, finalScore) {
@@ -98,15 +114,17 @@ export async function submitTest(candidateId, reason) {
   const [c] = await query('SELECT * FROM candidates WHERE id = ?', [candidateId]);
   const answers = JSON.parse(c.answers || '{}');
 
+  const questions = await getStartedQuestions(c.test_id);
+
   const marks = {};
   for (const section of await getSections(c.test_id)) marks[section.id] = 0;
-  for (const q of await getQuestions(c.test_id))
-    marks[q.section_id] = round(marks[q.section_id] + checkAnswer(q, answers[q.id]));
+  for (const q of questions) marks[q.section_id] = round(marks[q.section_id] + checkAnswer(q, answers[q.id]));
+  const unchecked = questions.filter((q) => q.type === 'written' && isAnswered(answers[q.id])).length;
 
   const score = JSON.stringify(marks);
   const result = await query(
-    "UPDATE candidates SET status = 'submitted', reason = ?, score = ?, final_score = ? WHERE id = ? AND status = 'writing'",
-    [reason, score, score, candidateId],
+    "UPDATE candidates SET status = 'submitted', reason = ?, score = ?, final_score = ?, unchecked = ? WHERE id = ? AND status = 'writing'",
+    [reason, score, score, unchecked, candidateId],
   );
   if (result.affectedRows) await addLog(candidateId, `Test submitted: ${reason}`);
 }
@@ -119,4 +137,5 @@ export async function closeFinishedTests() {
     for (const c of writing) await submitTest(c.id, 'Time over');
     await query("UPDATE tests SET status = 'ended' WHERE id = ?", [test.id]);
   }
+  if (tests.length) memory.clear();
 }

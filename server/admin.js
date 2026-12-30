@@ -11,7 +11,9 @@ import {
   getRunning,
   getSections,
   getTimetable,
+  isAnswered,
   isOver,
+  round,
   visitorIp,
 } from './helpers.js';
 
@@ -87,16 +89,17 @@ function readSection(body) {
 
 function readQuestion(body) {
   const { type } = body;
+  const written = type === 'written'; // no correct answer, the admin gives the marks
   const question = String(body.question || '').trim();
-  const options = type === 'text' ? [] : body.options;
-  const answer = body.answer;
+  const options = written || type === 'text' ? [] : body.options;
+  const answer = written ? [] : body.answer;
   const marks = Number(body.marks);
-  const minus = Number(body.minus_marks);
+  const minus = written ? 0 : Number(body.minus_marks);
 
   if (!question) fail(400, 'Type the question');
-  if (type !== 'text' && options.length < 2) fail(400, 'Add at least 2 options');
+  if (['single', 'multiple'].includes(type) && options.length < 2) fail(400, 'Add at least 2 options');
   if (new Set(options).size !== options.length) fail(400, 'Two options are the same');
-  if (!answer.join('').trim()) fail(400, 'Set the correct answer');
+  if (!written && !answer.join('').trim()) fail(400, 'Set the correct answer');
   if (!(marks > 0 && minus >= 0)) fail(400, 'Check the marks');
   return [type, question, JSON.stringify(options), JSON.stringify(answer), marks, minus];
 }
@@ -106,7 +109,7 @@ function readQuestion(body) {
 router.get('/tests', async (req, res) => {
   res.json(
     await query(`
-    SELECT t.id, t.title, t.status,
+    SELECT t.id, t.title, t.status, t.started_at,
       (SELECT SUM(minutes) FROM sections WHERE test_id = t.id) AS minutes,
       (SELECT COUNT(*) FROM questions WHERE test_id = t.id) AS questions,
       (SELECT COUNT(*) FROM candidates WHERE test_id = t.id) AS candidates
@@ -128,8 +131,16 @@ router.post('/tests', async (req, res) => {
 
 router.get('/tests/:id', async (req, res) => {
   const test = await getTest(req.params.id);
-  const sections = await getSections(test.id);
-  const rows = await query('SELECT * FROM candidates WHERE test_id = ? ORDER BY exam_id, id', [test.id]);
+  // the answers are not loaded here, this page asks every 2 seconds
+  const [sections, questions, rows] = await Promise.all([
+    getSections(test.id),
+    getQuestions(test.id),
+    query(
+      `SELECT id, exam_id, pin, status, reason, details, answered, unchecked, score, final_score, last_seen
+       FROM candidates WHERE test_id = ? ORDER BY exam_id, id`,
+      [test.id],
+    ),
+  ]);
   const candidates = rows.map((c) => ({
     id: c.id,
     exam_id: c.exam_id,
@@ -137,13 +148,14 @@ router.get('/tests/:id', async (req, res) => {
     status: c.status,
     reason: c.reason,
     details: JSON.parse(c.details),
-    answered: Object.values(JSON.parse(c.answers || '{}')).filter((a) => String(a).trim()).length,
+    answered: c.answered,
+    unchecked: c.unchecked,
     offline: c.status === 'writing' && Date.now() - c.last_seen > 15000,
     score: c.score && JSON.parse(c.score),
     result: c.status === 'submitted' ? getResult(test, sections, c.final_score) : null,
   }));
   const running = test.status === 'live' ? getRunning(await getTimetable(test)) : null;
-  res.json({ ...test, running, sections, questions: await getQuestions(test.id), candidates });
+  res.json({ ...test, running, sections, questions, candidates });
 });
 
 router.put('/tests/:id', async (req, res) => {
@@ -156,6 +168,8 @@ router.put('/tests/:id', async (req, res) => {
 });
 
 router.delete('/tests/:id', async (req, res) => {
+  const test = await getTest(req.params.id);
+  if (test.status === 'live') fail(400, 'Stop the test first');
   await query('DELETE FROM candidates WHERE test_id = ?', [req.params.id]);
   await query('DELETE FROM tests WHERE id = ?', [req.params.id]);
   res.json({ ok: true });
@@ -266,30 +280,6 @@ router.delete('/tests/:id/sections/:sid', async (req, res) => {
 
 // ---------- questions ----------
 
-// adds one question or all questions of an Excel file
-async function addQuestions(testId, list) {
-  const test = await getDraftTest(testId);
-  const sections = await getSections(test.id);
-  const count = sections.reduce((sum, s) => sum + s.questions, 0);
-  if (count + list.length > MAX_QUESTIONS) fail(400, `Only ${MAX_QUESTIONS} questions are allowed in a test`);
-
-  // all rows are checked before the first one is saved
-  const rows = list.map((q) => {
-    if (!sections.some((s) => s.id === q.section_id)) fail(400, 'Choose the section');
-    return [...readQuestion(q), q.section_id, test.id];
-  });
-  const ids = [];
-  for (const row of rows) {
-    const result = await query(
-      `INSERT INTO questions (type, question, options, answer, marks, minus_marks, section_id, test_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      row,
-    );
-    ids.push(result.insertId);
-  }
-  return ids;
-}
-
 // Picture comes from the browser as "data:image/jpeg;base64,...". null removes it, undefined changes nothing.
 function readPicture(picture) {
   if (!picture) return picture;
@@ -305,14 +295,19 @@ async function savePicture(questionId, data) {
 }
 
 router.post('/tests/:id/questions', async (req, res) => {
-  const picture = readPicture(req.body.picture);
-  const [id] = await addQuestions(req.params.id, [req.body]);
-  await savePicture(id, picture);
-  res.json({ ok: true });
-});
+  const test = await getDraftTest(req.params.id);
+  const sections = await getSections(test.id);
+  const count = sections.reduce((sum, s) => sum + s.questions, 0);
+  if (count >= MAX_QUESTIONS) fail(400, `Only ${MAX_QUESTIONS} questions are allowed in a test`);
+  if (!sections.some((s) => s.id === req.body.section_id)) fail(400, 'Choose the section');
 
-router.post('/tests/:id/import', async (req, res) => {
-  await addQuestions(req.params.id, req.body.questions);
+  const picture = readPicture(req.body.picture);
+  const { insertId } = await query(
+    `INSERT INTO questions (type, question, options, answer, marks, minus_marks, section_id, test_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [...readQuestion(req.body), req.body.section_id, test.id],
+  );
+  await savePicture(insertId, picture);
   res.json({ ok: true });
 });
 
@@ -349,9 +344,7 @@ async function getCandidate(id) {
 }
 
 // gives the next free ID: 7001, 7002, 7003...
-router.post('/candidates/:id/accept', async (req, res) => {
-  const candidate = await getCandidate(req.params.id);
-  const test = await getTest(candidate.test_id);
+async function acceptCandidate(candidateId, test) {
   const rows = await query('SELECT exam_id FROM candidates WHERE test_id = ?', [test.id]);
   const used = rows.map((r) => r.exam_id);
 
@@ -361,14 +354,27 @@ router.post('/candidates/:id/accept', async (req, res) => {
     try {
       await query(
         "UPDATE candidates SET status = 'accepted', exam_id = ? WHERE id = ? AND status IN ('pending', 'rejected')",
-        [examId, candidate.id],
+        [examId, candidateId],
       );
-      return res.json({ ok: true });
+      return;
     } catch (err) {
       if (err.code !== 'ER_DUP_ENTRY') throw err; // this ID was given to someone just now, try the next one
     }
   }
   fail(400, `All ${test.seats} seats are full`);
+}
+
+router.post('/candidates/:id/accept', async (req, res) => {
+  const candidate = await getCandidate(req.params.id);
+  await acceptCandidate(candidate.id, await getTest(candidate.test_id));
+  res.json({ ok: true });
+});
+
+router.post('/tests/:id/accept', async (req, res) => {
+  const test = await getTest(req.params.id);
+  const waiting = await query("SELECT id FROM candidates WHERE test_id = ? AND status = 'pending' ORDER BY id", [test.id]);
+  for (const c of waiting) await acceptCandidate(c.id, test);
+  res.json({ ok: true });
 });
 
 router.post('/candidates/:id/reject', async (req, res) => {
@@ -406,20 +412,59 @@ router.put('/candidates/:id/marks', async (req, res) => {
   res.json({ ok: true });
 });
 
+// marks for the written answers of one candidate: { questionId: marks }
+router.put('/candidates/:id/written', async (req, res) => {
+  const candidate = await getCandidate(req.params.id);
+  const test = await getTest(candidate.test_id);
+  if (test.status !== 'ended' || candidate.status !== 'submitted') fail(400, 'Wait until the test is over');
+
+  const answers = JSON.parse(candidate.answers || '{}');
+  const old = JSON.parse(candidate.written || '{}');
+  const score = JSON.parse(candidate.score);
+  const final = JSON.parse(candidate.final_score);
+  const written = {};
+  let unchecked = 0;
+
+  for (const q of await getQuestions(test.id)) {
+    if (q.type !== 'written' || !isAnswered(answers[q.id])) continue;
+    const marks = readMarks(req.body.marks?.[q.id]);
+    if (marks === null) unchecked++;
+    else if (marks >= 0 && marks <= q.marks) written[q.id] = marks;
+    else fail(400, `Give 0 to ${q.marks} marks`);
+
+    // only the difference is added, so other mark changes of the admin stay
+    const difference = (marks || 0) - (old[q.id] || 0);
+    score[q.section_id] = round(score[q.section_id] + difference);
+    final[q.section_id] = round(final[q.section_id] + difference);
+  }
+  await query('UPDATE candidates SET written = ?, unchecked = ?, score = ?, final_score = ? WHERE id = ?', [
+    JSON.stringify(written),
+    unchecked,
+    JSON.stringify(score),
+    JSON.stringify(final),
+    candidate.id,
+  ]);
+  await addLog(candidate.id, 'Admin gave marks for written answers');
+  res.json({ ok: true });
+});
+
 // answer sheet and activity of one candidate
 router.get('/candidates/:id', async (req, res) => {
   const candidate = await getCandidate(req.params.id);
   const answers = JSON.parse(candidate.answers || '{}');
+  const written = JSON.parse(candidate.written || '{}');
   const questions = await getQuestions(candidate.test_id);
   res.json({
     logs: await query('SELECT event, time FROM logs WHERE candidate_id = ? ORDER BY id', [candidate.id]),
     sheet: questions.map((q) => ({
       id: q.id,
       section_id: q.section_id,
+      type: q.type,
       question: q.question,
       answer: q.answer.join(', '),
       given: [].concat(answers[q.id] ?? []).join(', '),
-      marks: checkAnswer(q, answers[q.id]),
+      marks: q.type === 'written' ? (written[q.id] ?? '') : checkAnswer(q, answers[q.id]),
+      outOf: q.marks,
     })),
   });
 });

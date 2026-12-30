@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS questions (
   id INT AUTO_INCREMENT PRIMARY KEY,
   test_id INT NOT NULL,
   section_id INT NOT NULL,
-  type ENUM('single', 'multiple', 'text') NOT NULL,
+  type ENUM('single', 'multiple', 'text', 'written') NOT NULL, -- written: the admin gives the marks
   question TEXT NOT NULL,
   options TEXT NOT NULL,                     -- JSON list, empty for typed answer
   answer TEXT NOT NULL,                      -- JSON list of correct answers
@@ -55,6 +55,9 @@ CREATE TABLE IF NOT EXISTS candidates (
   details TEXT NOT NULL,                     -- JSON { "Full name": "Priya" }
   status ENUM('pending', 'accepted', 'rejected', 'writing', 'submitted') NOT NULL DEFAULT 'pending',
   answers MEDIUMTEXT,                        -- JSON { questionId: ["answer"] }
+  answered INT NOT NULL DEFAULT 0,           -- number of answers, for the admin page
+  written TEXT,                              -- marks given by the admin, JSON { questionId: marks }
+  unchecked INT NOT NULL DEFAULT 0,          -- written answers that have no marks yet
   reason VARCHAR(100),                       -- why the test was submitted
   score TEXT,                                -- marks counted by the system, JSON { sectionId: marks }
   final_score TEXT,                          -- marks after admin change, JSON { sectionId: marks }

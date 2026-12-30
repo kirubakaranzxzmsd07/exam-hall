@@ -9,6 +9,7 @@ const AWAY_LIMIT = isPhone ? 10 : 1; // seconds given to close a popup or notifi
 
 // Phones stop every sound while a call is ringing or going on.
 // We play a silent sound in the test, so if it stops there is a phone call.
+// The microphone of the keyboard (voice typing) stops the sound too.
 const silence = new Audio('/silence.mp3');
 silence.loop = true;
 silence.onplaying = () => (soundWorks = true);
@@ -39,7 +40,7 @@ export function unlockScreen() {
 
 // Tab can go out of the page to the browser buttons and close the test, so we move the focus ourselves
 function moveFocus(back) {
-  const items = [...document.querySelectorAll('button:enabled, input')].filter((item) => item.offsetParent);
+  const items = [...document.querySelectorAll('button:enabled, input, textarea')].filter((item) => item.offsetParent);
   const next = items.indexOf(document.activeElement) + (back ? -1 : 1);
   items.at(next % items.length)?.focus();
 }
@@ -76,12 +77,12 @@ export function useExamLock(onLeave) {
       away = !isIphone && !document.hasFocus() ? away + 1 : 0;
 
       if (page.requestFullscreen && !document.fullscreenElement) onLeave('Closed full screen');
-      else if (call > CALL_LIMIT) onLeave('Answered a phone call');
+      else if (call > CALL_LIMIT) onLeave('Phone call or microphone');
       else if (away > AWAY_LIMIT) onLeave('Opened another window or app');
       else if (call > 1)
         setWarning({
-          title: 'Phone call',
-          text: 'Cut the call to go back to your test. If you answer it, your test will be submitted.',
+          title: 'Phone call or microphone',
+          text: 'Cut the call or turn off the microphone of your keyboard now, or your test will be submitted.',
           left: CALL_LIMIT - call,
         });
       else if (away)

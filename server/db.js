@@ -39,5 +39,14 @@ export async function setupDb() {
   // the first version 2 had no "Add 5 minutes"
   const [extra] = await db.query("SHOW COLUMNS FROM sections LIKE 'extra'");
   if (!extra.length) await db.query('ALTER TABLE sections ADD extra INT NOT NULL DEFAULT 0 AFTER minutes');
+
+  // version 2.0 had no written questions
+  const [written] = await db.query("SHOW COLUMNS FROM candidates LIKE 'written'");
+  if (!written.length) {
+    await db.query("ALTER TABLE questions MODIFY type ENUM('single', 'multiple', 'text', 'written') NOT NULL");
+    await db.query(
+      `ALTER TABLE candidates ADD answered INT NOT NULL DEFAULT 0, ADD unchecked INT NOT NULL DEFAULT 0, ADD written TEXT`,
+    );
+  }
   await db.end();
 }

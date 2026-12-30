@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { api, clock } from '../api';
 import { unlockScreen, useExamLock } from './examLock';
 
-const hint = { single: 'Choose one answer', multiple: 'Choose all the correct answers', text: 'Type your answer' };
+const hint = {
+  single: 'Choose one answer',
+  multiple: 'Choose all the correct answers',
+  text: 'Type your answer',
+  written: 'Write your answer. The examiner reads it and gives the marks.',
+};
 
 export default function Paper({ code, title, me, firstPaper, onClose }) {
   const [paper, setPaper] = useState(firstPaper); // questions of the section that is open now
@@ -16,6 +21,7 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
   const [online, setOnline] = useState(true);
   const closed = useRef(false);
   const saving = useRef(false);
+  const sent = useRef(firstPaper.answers); // answers that the server already has
   const latest = useRef(); // newest values, for the timers
   latest.current = { paper, answers, left };
 
@@ -58,8 +64,10 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
   async function save() {
     if (closed.current || saving.current) return;
     saving.current = true;
+    const newest = latest.current.answers;
     try {
-      const data = await api(`/exam/${code}/save`, 'POST', { answers: latest.current.answers });
+      const data = await api(`/exam/${code}/save`, 'POST', { answers: newest === sent.current ? undefined : newest });
+      sent.current = newest;
       setOnline(true);
       if (closed.current) return;
       if (data.status !== 'writing') close();
@@ -102,6 +110,11 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
 
   const setAnswer = (value) => setAnswers({ ...answers, [q.id]: value });
 
+  // the clipboard of a phone keyboard gives no paste event, so a long text at once is not accepted
+  function typeAnswer(e) {
+    if (e.target.value.length - (given[0] || '').length < 50) setAnswer([e.target.value]);
+  }
+
   function choose(option) {
     if (q.type === 'single') setAnswer([option]);
     else setAnswer(given.includes(option) ? given.filter((o) => o !== option) : [...given, option]);
@@ -143,15 +156,25 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
           <b>
             Question {current + 1} of {questions.length}
           </b>
-          <span>
-            Right: +{q.marks}, wrong: {-q.minusMarks}
-          </span>
+          <span>{q.type === 'written' ? `Marks: ${q.marks}` : `Right: +${q.marks}, wrong: ${-q.minusMarks}`}</span>
         </p>
         <p className="question">{q.question}</p>
         {q.picture && <img className="picture" src={pictureOf(q)} alt="Picture of this question" />}
         <small>{hint[q.type]}</small>
 
-        {q.type === 'text' ? (
+        {q.type === 'written' && (
+          <textarea
+            className="typed"
+            rows="9"
+            value={given[0] || ''}
+            maxLength="3000"
+            autoComplete="off"
+            spellCheck="false"
+            aria-label="Your answer"
+            onChange={typeAnswer}
+          />
+        )}
+        {q.type === 'text' && (
           <input
             className="typed"
             value={given[0] || ''}
@@ -159,22 +182,21 @@ export default function Paper({ code, title, me, firstPaper, onClose }) {
             autoComplete="off"
             spellCheck="false"
             aria-label="Your answer"
-            onChange={(e) => setAnswer([e.target.value])}
+            onChange={typeAnswer}
           />
-        ) : (
-          q.options.map((option, i) => (
-            <label key={option} className="option">
-              <input
-                type={q.type === 'single' ? 'radio' : 'checkbox'}
-                name="answer"
-                checked={given.includes(option)}
-                onChange={() => choose(option)}
-              />
-              <span className="bubble">{'ABCDEF'[i]}</span>
-              <span>{option}</span>
-            </label>
-          ))
         )}
+        {q.options.map((option, i) => (
+          <label key={option} className="option">
+            <input
+              type={q.type === 'single' ? 'radio' : 'checkbox'}
+              name="answer"
+              checked={given.includes(option)}
+              onChange={() => choose(option)}
+            />
+            <span className="bubble">{'ABCDEF'[i]}</span>
+            <span>{option}</span>
+          </label>
+        ))}
 
         <div className="buttons">
           <button className="link" onClick={toggleMark}>

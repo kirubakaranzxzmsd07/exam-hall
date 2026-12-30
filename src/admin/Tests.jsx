@@ -35,8 +35,14 @@ export default function Tests() {
     setLoggedOut(true);
   }
 
+  async function remove(test) {
+    if (!window.confirm(`Delete "${test.title}" with its ${test.candidates} candidates and results?`)) return;
+    await api('/admin/tests/' + test.id, 'DELETE').catch((err) => window.alert(err.message));
+    load();
+  }
+
   if (loggedOut) return <Login onLogin={load} />;
-  if (!tests) return null;
+  if (!tests) return <p className="loading">Loading</p>;
 
   return (
     <>
@@ -58,9 +64,15 @@ export default function Tests() {
             <li key={t.id}>
               <Link to={`/admin/tests/${t.id}`}>{t.title}</Link>
               <span>
-                Questions {t.questions}, time {t.minutes} min, candidates {t.candidates}
+                {t.started_at && `${new Date(t.started_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })}, `}
+                {t.questions} questions, {t.minutes} min, {t.candidates} candidates
               </span>
               <span className={'status ' + t.status}>{statusText[t.status]}</span>
+              {t.status !== 'live' && (
+                <button className="link danger" aria-label={`Delete ${t.title}`} onClick={() => remove(t)}>
+                  Delete
+                </button>
+              )}
             </li>
           ))}
         </ul>

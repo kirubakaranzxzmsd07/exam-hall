@@ -23,6 +23,8 @@ app.use('/api/exam', express.json({ limit: '1mb' }), exam);
 
 // website files made by "npm run build"
 const dist = path.resolve('dist');
+// every build gives these files new names, so the browser can keep them for a year
+app.use('/assets', express.static(path.join(dist, 'assets'), { maxAge: '1y', immutable: true, fallthrough: false }));
 app.use(express.static(dist));
 app.use((req, res) => res.sendFile(path.join(dist, 'index.html')));
 

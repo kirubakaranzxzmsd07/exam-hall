@@ -70,7 +70,10 @@ export default function HallTicket({ exam, error, onStart }) {
             Do not leave the test screen. If you change the tab, open another app, close full screen or refresh, your
             test is submitted at once.
           </li>
-          <li>Do not answer phone calls. If you answer one, your test is submitted. Turn on Do Not Disturb now.</li>
+          <li>
+            Do not answer phone calls or use the microphone of your keyboard. If you do, your test is submitted. Turn on Do
+            Not Disturb now.
+          </li>
           <li>Your answers are saved by themselves.</li>
         </ul>
       </section>

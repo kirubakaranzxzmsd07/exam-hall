@@ -5,12 +5,14 @@ import { query } from './db.js';
 import {
   addLog,
   fail,
-  getQuestions,
   getResult,
   getRunning,
   getSections,
+  getStartedQuestions,
   getTimetable,
+  isAnswered,
   isOver,
+  once,
   shuffle,
   submitTest,
   visitorIp,
@@ -53,15 +55,17 @@ async function saveAnswers(me, answers, timetable) {
   const now = Date.now();
   const gap = Math.round((now - me.last_seen) / 1000);
   if (gap > 20) await addLog(me.id, `No internet for ${gap} seconds`);
+  // the browser sends the answers only when they are changed
+  if (!answers) return query('UPDATE candidates SET last_seen = ? WHERE id = ?', [now, me.id]);
 
   const open = timetable.filter((s) => s.start <= now && now < s.end + 10000).map((s) => s.id);
-  const questions = await query('SELECT id, section_id FROM questions WHERE test_id = ?', [me.test_id]);
   const saved = JSON.parse(me.answers || '{}');
-  for (const q of questions) {
-    if (open.includes(q.section_id) && answers?.[q.id]) saved[q.id] = answers[q.id];
+  for (const q of await getStartedQuestions(me.test_id)) {
+    if (open.includes(q.section_id) && answers[q.id]) saved[q.id] = answers[q.id];
   }
-  await query("UPDATE candidates SET answers = ?, last_seen = ? WHERE id = ? AND status = 'writing'", [
+  await query("UPDATE candidates SET answers = ?, answered = ?, last_seen = ? WHERE id = ? AND status = 'writing'", [
     JSON.stringify(saved),
+    Object.values(saved).filter(isAnswered).length,
     now,
     me.id,
   ]);
@@ -143,7 +147,7 @@ async function getPaper(test, me) {
   if (!section) fail(403, 'The test is over');
 
   const number = timetable.findIndex((s) => s.id === section.id) + 1;
-  const questions = (await getQuestions(test.id)).filter((q) => q.section_id === section.id);
+  const questions = (await getStartedQuestions(test.id)).filter((q) => q.section_id === section.id);
   return {
     section: {
       id: section.id,
@@ -187,12 +191,13 @@ router.get('/:code/paper', async (req, res) => {
 
 router.get('/:code/pictures/:id', async (req, res) => {
   const { test, me } = req;
-  const [picture] = await query(
-    'SELECT p.data, q.section_id FROM pictures p JOIN questions q ON q.id = p.question_id WHERE p.id = ? AND q.test_id = ?',
-    [req.params.id, test.id],
-  );
+  if (me?.status !== 'writing') fail(404, 'Picture not found');
+  const id = Number(req.params.id);
   const running = getRunning(await getTimetable(test));
-  if (me?.status !== 'writing' || !picture || picture.section_id !== running?.id) fail(404, 'Picture not found');
+  const questions = await getStartedQuestions(test.id);
+  if (!questions.some((q) => q.picture === id && q.section_id === running?.id)) fail(404, 'Picture not found');
+
+  const [picture] = await once(`picture ${id}`, () => query('SELECT data FROM pictures WHERE id = ?', [id]));
   res.type('jpg').set('Cache-Control', 'private, max-age=3600').send(picture.data);
 });
 

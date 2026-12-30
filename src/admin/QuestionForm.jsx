@@ -93,7 +93,8 @@ export default function QuestionForm({ question, onSave, onCancel }) {
           <option value="single">Choose one answer</option>
           <option value="multiple">Choose many answers</option>
           <option value="truefalse">True or false</option>
-          <option value="text">Type the answer</option>
+          <option value="text">Type the answer (checked by the system)</option>
+          <option value="written">Write the answer (you check it and give the marks)</option>
         </select>
       </label>
       <label>
@@ -113,13 +114,14 @@ export default function QuestionForm({ question, onSave, onCancel }) {
       </div>
       {preview && <img className="picture" src={preview} alt="Picture for this question" />}
 
-      {type === 'text' ? (
+      {type === 'text' && (
         <label>
           Correct answer
           <input value={typed} onChange={(e) => setTyped(e.target.value)} />
           <small>Capital letters, spaces and commas do not matter.</small>
         </label>
-      ) : (
+      )}
+      {!['text', 'written'].includes(type) && (
         <fieldset>
           <legend>Options (press the letter of {type === 'multiple' ? 'every correct one' : 'the correct one'})</legend>
           {options.map((option, i) => (
@@ -157,7 +159,7 @@ export default function QuestionForm({ question, onSave, onCancel }) {
 
       <div className="columns">
         <label>
-          Marks{' '}
+          {type === 'written' ? 'Highest marks' : 'Marks'}{' '}
           <input
             type="number"
             min="0.25"
@@ -167,10 +169,12 @@ export default function QuestionForm({ question, onSave, onCancel }) {
             required
           />
         </label>
-        <label>
-          Cut for a wrong answer{' '}
-          <input type="number" min="0" step="0.01" value={minus} onChange={(e) => setMinus(e.target.value)} required />
-        </label>
+        {type !== 'written' && (
+          <label>
+            Cut for a wrong answer{' '}
+            <input type="number" min="0" step="0.01" value={minus} onChange={(e) => setMinus(e.target.value)} required />
+          </label>
+        )}
       </div>
       {error && <p className="error">{error}</p>}
       <div className="buttons">

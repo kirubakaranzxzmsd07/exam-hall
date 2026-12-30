@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { api, sum } from '../api';
-import ExcelUpload from './ExcelUpload';
 import Section from './Section';
 import SectionForm from './SectionForm';
 
@@ -19,7 +18,6 @@ export default function Questions({ test, send, onSaved }) {
       <p>
         {test.questions.length} of 70 questions, total marks {sum(test.sections, 'marks')}.
       </p>
-      {draft && <ExcelUpload test={test} onSaved={onSaved} />}
 
       {test.sections.map((section) => (
         <Section key={section.id} test={test} section={section} send={send} onSaved={onSaved} />
