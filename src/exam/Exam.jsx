@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
 import { api, sum } from '../api';
 import Brand from '../Brand';
 import { lockScreen, unlockScreen } from './examLock';
@@ -7,10 +6,12 @@ import { translate } from './language';
 import Join from './Join';
 import HallTicket from './HallTicket';
 import Paper from './Paper';
+import RankList from './RankList';
+
+const code = window.location.pathname.split('/')[2]; // /exam/a1b2c3d4e5
 
 // shows the correct screen: join form, waiting, hall ticket, question paper or result
 export default function Exam() {
-  const { code } = useParams();
   const [exam, setExam] = useState(null);
   const [paper, setPaper] = useState(null);
   const [error, setError] = useState('');
@@ -27,14 +28,15 @@ export default function Exam() {
 
   // checks every 3 seconds if the admin accepted or started the test, after the test every 30 seconds for the result
   const wait = exam?.status === 'ended' ? 30000 : 3000;
+  const done = Boolean(paper || exam?.result);
   useEffect(() => {
-    if (paper) return;
+    if (done) return;
     load();
     const timer = setInterval(() => {
       if (!document.hidden) load();
     }, wait);
     return () => clearInterval(timer);
-  }, [paper, wait]);
+  }, [done, wait]);
 
   async function start() {
     setError('');
@@ -58,7 +60,7 @@ export default function Exam() {
   }
 
   const languageButton = (
-    <button className="link" onClick={() => setLanguage(language === 'en' ? 'ta' : 'en')}>
+    <button className="link language" onClick={() => setLanguage(language === 'en' ? 'ta' : 'en')}>
       {language === 'en' ? 'தமிழ்' : 'English'}
     </button>
   );
@@ -139,28 +141,34 @@ export default function Exam() {
       {me?.status === 'submitted' && (
         <main className="narrow">
           <h1>{t(result ? 'Your result' : 'Test submitted')}</h1>
-          <p>{t('{0}, exam ID {1}', Object.values(me.details)[0], me.examId)}</p>
+          <p>{t('{0}, exam ID {1}', me.name, me.examId)}</p>
           {result ? (
-            <section className="box">
-              <div className="result">
-                <strong>{result.total}</strong> {t('out of {0}', sum(exam.sections, 'marks'))}
-                {result.pass !== null && (
-                  <b className={result.pass ? 'Pass' : 'Fail'}>{t(result.pass ? 'Pass' : 'Fail')}</b>
+            <>
+              <section className="box">
+                <div className="result">
+                  <p>
+                    <span>{t('Rank')}</span> <strong>{exam.ranks.find((r) => r.examId === me.examId).rank}</strong>{' '}
+                    {t('out of {0}', exam.ranks.length)}
+                  </p>
+                  <p>
+                    <span>{t('Marks')}</span> <b>{result.total}</b> {t('out of {0}', sum(exam.sections, 'marks'))}
+                  </p>
+                </div>
+                {exam.sections.length > 1 && (
+                  <ul className="section-list">
+                    {exam.sections.map((s) => (
+                      <li key={s.id}>
+                        {s.title}
+                        <b>
+                          {result.marks[s.id]} / {s.marks}
+                        </b>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </div>
-              {exam.sections.length > 1 && (
-                <ul className="section-list">
-                  {exam.sections.map((s) => (
-                    <li key={s.id}>
-                      {s.title}
-                      <b>
-                        {result.marks[s.id]} / {s.marks}
-                      </b>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+              </section>
+              <RankList ranks={exam.ranks} examId={me.examId} t={t} />
+            </>
           ) : (
             <>
               {me.reason !== 'Submitted by candidate' && (
@@ -168,7 +176,7 @@ export default function Exam() {
               )}
               <p>
                 {t(
-                  'Your result will come on this page after the admin publishes it. You can close it now and open the same link later.',
+                  'Your result will come on this page after the admin publishes it. You can close it now and open the same link later. If you have to log in then, use your exam ID and name.',
                 )}
               </p>
             </>

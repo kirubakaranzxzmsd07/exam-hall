@@ -45,7 +45,7 @@ export default function Candidates({ test, send }) {
             <tr key={c.id}>
               <td data-label="ID">
                 <b>{c.exam_id || 'New'}</b>
-                {c.exam_id && <small>PIN {c.pin}</small>}
+                {c.exam_id && test.status !== 'ended' && <small>PIN {c.pin}</small>}
               </td>
               {fields.map((f) => (
                 <td key={f} data-label={f}>

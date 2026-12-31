@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, sum } from '../api';
 
 // opens the correct keyboard on mobile
@@ -10,9 +10,11 @@ function inputType(field) {
 }
 
 export default function Join({ code, exam, onDone, t }) {
-  const over = exam.status === 'ended';
-  const [login, setLogin] = useState(over);
+  const [hasId, setHasId] = useState(false);
   const [error, setError] = useState('');
+  const over = exam.status === 'ended'; // then only log in is possible, with exam ID and name
+  const login = over || hasId;
+  useEffect(() => setError(''), [over]);
 
   async function submit(e) {
     e.preventDefault();
@@ -28,7 +30,11 @@ export default function Join({ code, exam, onDone, t }) {
   return (
     <main className="narrow">
       <h1>{exam.title}</h1>
-      <p>{t('{0} questions in {1} minutes.', sum(exam.sections, 'questions'), sum(exam.sections, 'minutes'))}</p>
+      <p>
+        {over
+          ? t('This test is over. Log in to see your result.')
+          : t('{0} questions in {1} minutes.', sum(exam.sections, 'questions'), sum(exam.sections, 'minutes'))}
+      </p>
 
       <form className="box" key={login} onSubmit={submit}>
         <h2>{t(login ? 'Log in' : 'Your details')}</h2>
@@ -37,9 +43,15 @@ export default function Join({ code, exam, onDone, t }) {
             <label>
               {t('Exam ID')} <input name="examId" inputMode="numeric" required />
             </label>
-            <label>
-              PIN <input name="pin" inputMode="numeric" maxLength="6" required />
-            </label>
+            {over ? (
+              <label key="name">
+                {t(exam.nameField)} <input name="name" maxLength="100" required />
+              </label>
+            ) : (
+              <label key="pin">
+                PIN <input name="pin" inputMode="numeric" maxLength="6" required />
+              </label>
+            )}
           </>
         ) : (
           exam.fields.map((field) => (
@@ -56,7 +68,7 @@ export default function Join({ code, exam, onDone, t }) {
         <button
           className="link"
           onClick={() => {
-            setLogin(!login);
+            setHasId(!hasId);
             setError('');
           }}
         >

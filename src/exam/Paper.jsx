@@ -104,16 +104,25 @@ export default function Paper({ code, title, me, firstPaper, onClose, t, isTamil
     };
   }, []);
 
-  // opens all pictures early, so they show even if the internet goes
+  // loads all pictures early, one after the other, so they show even if the internet goes
   useEffect(() => {
-    for (const item of questions) if (item.picture) new Image().src = pictureOf(item);
+    const waiting = questions.filter((item) => item.picture);
+    function loadNext() {
+      if (!waiting.length) return;
+      const image = new Image();
+      image.onload = image.onerror = loadNext;
+      image.src = pictureOf(waiting.shift());
+    }
+    loadNext();
   }, [paper]);
 
   const setAnswer = (value) => setAnswers({ ...answers, [q.id]: value });
 
   // the clipboard of a phone keyboard gives no paste event, so a long text at once is not accepted
   function typeAnswer(e) {
-    if (e.target.value.length - (given[0] || '').length < 50) setAnswer([e.target.value]);
+    const old = given[0] || '';
+    if (e.target.value.length - old.length < 50) setAnswer([e.target.value]);
+    else e.target.value = old;
   }
 
   function choose(option) {

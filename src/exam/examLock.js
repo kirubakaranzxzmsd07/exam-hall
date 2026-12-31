@@ -10,11 +10,16 @@ const AWAY_LIMIT = isPhone ? 10 : 1; // seconds given to close a popup or notifi
 // Phones stop every sound while a call is ringing or going on.
 // We play a silent sound in the test, so if it stops there is a phone call.
 // The microphone of the keyboard (voice typing) stops the sound too.
-const silence = new Audio('/silence.mp3');
+const silence = new Audio();
 silence.loop = true;
 silence.onplaying = () => (soundWorks = true);
 let soundWorks = false;
 let wakeLock;
+
+// the exam ID page loads the sound, so it is ready when the test starts
+export function loadSound() {
+  silence.src = '/silence.mp3';
+}
 
 // call this from a button click, browsers do not allow full screen without a click
 export async function lockScreen() {

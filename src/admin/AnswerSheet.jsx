@@ -108,7 +108,7 @@ function AnswerTable({ rows }) {
             <td data-label="Given">{q.given || 'Blank'}</td>
             <td data-label="Correct answer">{q.type === 'written' ? 'Written answer' : q.answer}</td>
             <td data-label="Marks">
-              <b className={q.marks > 0 ? 'Pass' : q.marks < 0 ? 'Fail' : ''}>{q.marks || 0}</b>
+              <b className={q.marks > 0 ? 'right' : q.marks < 0 ? 'wrong' : ''}>{q.marks || 0}</b>
             </td>
           </tr>
         ))}

@@ -2,70 +2,43 @@ import { useState } from 'react';
 import { sum } from '../api';
 import AnswerSheet from './AnswerSheet';
 import { downloadResult } from './excel';
-import { rankList, resultText } from './rank';
+import { rankList } from './rank';
 
 export default function Results({ test, send }) {
   const [open, setOpen] = useState(null);
-  const [passMarks, setPassMarks] = useState(test.pass_marks ?? '');
-  const [sectionPass, setSectionPass] = useState(
-    Object.fromEntries(test.sections.map((s) => [s.id, s.pass_marks ?? ''])),
-  );
   const many = test.sections.length > 1;
-  const total = sum(test.sections, 'marks');
   const unchecked = sum(test.candidates, 'unchecked');
 
   if (test.status !== 'ended') return <p>Results will be ready here when the test is over.</p>;
 
-  const save = (show) =>
-    send(`/tests/${test.id}/result`, 'PUT', { pass_marks: passMarks, sections: sectionPass, result_out: show });
-
   function publish() {
-    if (!test.result_out && unchecked && !window.confirm(`Written answers without marks: ${unchecked}. Publish anyway?`))
+    if (
+      !test.result_out &&
+      unchecked &&
+      !window.confirm(`Written answers without marks: ${unchecked}. Publish anyway?`)
+    )
       return;
-    save(!test.result_out);
+    send(`/tests/${test.id}/result`, 'PUT', { result_out: !test.result_out });
   }
 
   return (
     <>
       <section className="box">
-        <div className="pass-marks">
-          {many &&
-            test.sections.map((s) => (
-              <label key={s.id}>
-                {s.title} pass marks (out of {s.marks}){' '}
-                <input
-                  type="number"
-                  step="0.25"
-                  value={sectionPass[s.id]}
-                  onChange={(e) => setSectionPass({ ...sectionPass, [s.id]: e.target.value })}
-                />
-              </label>
-            ))}
-          <label>
-            {many ? 'Total pass marks' : 'Pass marks'} (out of {total}){' '}
-            <input type="number" step="0.25" value={passMarks} onChange={(e) => setPassMarks(e.target.value)} />
-          </label>
-        </div>
-        {many && (
-          <small>Leave a box empty if it has no pass marks. To pass, a candidate needs all the filled ones.</small>
-        )}
         <div className="buttons">
-          <button className="plain" onClick={() => save(test.result_out)}>
-            Save pass marks
-          </button>
+          <button onClick={publish}>{test.result_out ? 'Hide result' : 'Publish result'}</button>
           <button className="plain" onClick={() => downloadResult(test)}>
             Download Excel
           </button>
-          <button onClick={publish}>{test.result_out ? 'Hide result' : 'Publish result'}</button>
           <span className={test.result_out ? 'status live' : 'status'}>
-            {test.result_out ? 'Candidates can see the result' : 'Hidden from candidates'}
+            {test.result_out ? 'Candidates can see their marks, rank and the rank list' : 'Hidden from candidates'}
           </span>
         </div>
       </section>
 
       {unchecked > 0 && (
         <p>
-          <b className="unchecked">Written answers to check: {unchecked}</b> Press Check, read the answer and give the marks.
+          <b className="unchecked">Written answers to check: {unchecked}</b> Press Check, read the answer and give the
+          marks.
         </p>
       )}
 
@@ -77,10 +50,11 @@ export default function Results({ test, send }) {
               <th>ID</th>
               <th>Name</th>
               {test.sections.map((s) => (
-                <th key={s.id}>{many ? s.title : 'Marks'}</th>
+                <th key={s.id}>
+                  {many ? s.title : 'Marks'} ({s.marks})
+                </th>
               ))}
-              {many && <th>Total</th>}
-              <th>Result</th>
+              {many && <th>Total ({sum(test.sections, 'marks')})</th>}
               <th>How it ended</th>
               <th />
             </tr>
@@ -111,10 +85,7 @@ export default function Results({ test, send }) {
                     <b>{c.result?.total}</b>
                   </td>
                 )}
-                <td data-label="Result">
-                  <b className={resultText(c)}>{resultText(c)}</b>
-                </td>
-                <td data-label="How it ended">{c.reason}</td>
+                <td data-label="How it ended">{c.result ? c.reason : 'Absent'}</td>
                 <td className="buttons">
                   {c.result && (
                     <button className={c.unchecked ? '' : 'link'} onClick={() => setOpen(c)}>

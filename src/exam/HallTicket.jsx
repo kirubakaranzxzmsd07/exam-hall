@@ -1,9 +1,12 @@
+import { useEffect } from 'react';
 import { sum } from '../api';
+import { loadSound } from './examLock';
 
 export default function HallTicket({ exam, error, onStart, t }) {
   const { me } = exam;
   const questions = sum(exam.sections, 'questions');
   const minutes = sum(exam.sections, 'minutes');
+  useEffect(loadSound, []);
 
   return (
     <main className="ticket">
@@ -41,7 +44,11 @@ export default function HallTicket({ exam, error, onStart, t }) {
             <dd>{me.pin}</dd>
           </div>
         </dl>
-        <p>{t('Note your exam ID and PIN. You need them to log in again.')}</p>
+        <p>
+          {t(
+            'Note your exam ID and PIN. You need them to log in again. After the test your exam ID and name are enough.',
+          )}
+        </p>
 
         {exam.sections.length > 1 && (
           <>
@@ -76,6 +83,7 @@ export default function HallTicket({ exam, error, onStart, t }) {
             )}
           </li>
           <li>{t('Your answers are saved by themselves.')}</li>
+          <li>{t('After the result, all candidates can see the rank list with names and marks.')}</li>
         </ul>
       </section>
 

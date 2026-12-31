@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+const focus = (box) => box?.focus(); // the cursor is in the name box when the form opens
+
 // used for a new test and to edit a test
 export default function TestForm({ test, onSave, onCancel }) {
   const [error, setError] = useState('');
@@ -16,7 +18,7 @@ export default function TestForm({ test, onSave, onCancel }) {
   return (
     <form className="box" onSubmit={submit}>
       <label>
-        Test name <input name="title" maxLength="120" defaultValue={test?.title} required autoFocus />
+        Test name <input name="title" maxLength="120" defaultValue={test?.title} required ref={focus} />
       </label>
       <label>
         Details to collect from candidates
@@ -26,7 +28,10 @@ export default function TestForm({ test, onSave, onCancel }) {
           defaultValue={test?.fields || 'Full name, Email, Phone, College'}
           required
         />
-        <small>Separate with commas. Keep the name first. All of them are compulsory.</small>
+        <small>
+          Separate with commas. Keep the name first, candidates need it to log in after the test. All of them are
+          compulsory.
+        </small>
       </label>
       <div className="columns">
         {!test && (

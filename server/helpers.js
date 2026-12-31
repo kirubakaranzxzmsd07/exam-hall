@@ -17,14 +17,13 @@ export const addLog = (candidateId, event) =>
 
 // Same seed always gives the same order. We use the candidate id, so everyone gets a different order.
 export function shuffle(list, seed) {
-  const rank = (item) =>
-    crypto
-      .createHash('md5')
-      .update(seed + JSON.stringify(item))
-      .digest('hex');
-  // the rank is counted only once for each item, this is much faster
-  const ranked = list.map((item) => ({ item, rank: rank(item) }));
-  return ranked.sort((a, b) => (a.rank < b.rank ? -1 : 1)).map((r) => r.item);
+  // the hash of the seed gives one number (4 bytes) for every item
+  const hash = crypto
+    .createHash('shake256', { outputLength: list.length * 4 })
+    .update(String(seed))
+    .digest();
+  const numbered = list.map((item, i) => ({ item, number: hash.readUInt32BE(i * 4) }));
+  return numbered.sort((a, b) => a.number - b.number).map((n) => n.item);
 }
 
 // ---------- sections and questions ----------
@@ -39,9 +38,9 @@ export const getSections = (testId) =>
   );
 
 // A section starts when the one before it ends, so all candidates write the same section at the same time.
-export async function getTimetable(test) {
+export function getTimetable(test, sections) {
   let start = test.started_at;
-  return (await getSections(test.id)).map((section) => {
+  return sections.map((section) => {
     const end = start + (section.minutes + section.extra) * 60000;
     const row = { ...section, start, end: Math.min(end, test.ends_at) };
     start = end;
@@ -71,17 +70,24 @@ export async function getQuestions(testId) {
   }));
 }
 
-// Questions and pictures cannot change after the start, so they are read from the database only once.
+// Keeps a result in memory for some seconds. When 70 people ask for the same thing, the database gets only one question.
 const memory = new Map();
-export function once(key, load) {
+export function remember(key, seconds, load) {
   if (!memory.has(key)) {
     const result = load();
-    result.catch(() => memory.delete(key)); // try again the next time
+    const forget = () => memory.delete(key);
     memory.set(key, result);
+    setTimeout(forget, seconds * 1000);
+    result.catch(forget); // try again the next time
   }
   return memory.get(key);
 }
-export const getStartedQuestions = (testId) => once(`questions ${testId}`, () => getQuestions(testId));
+
+// for the candidates: the admin can change the test and the time, but questions cannot change after the start
+export const getTestByCode = (code) =>
+  remember(`test ${code}`, 1, () => query('SELECT * FROM tests WHERE code = ?', [code]));
+export const getLiveSections = (testId) => remember(`sections ${testId}`, 1, () => getSections(testId));
+export const getStartedQuestions = (testId) => remember(`questions ${testId}`, 600, () => getQuestions(testId));
 
 // ---------- marks ----------
 
@@ -107,17 +113,18 @@ export function checkAnswer(q, given) {
   return correct ? q.marks : -q.minus_marks;
 }
 
+// every JPG file starts with FFD8, every WebP file with RIFF
+export function pictureType(data) {
+  if (data.length > 2 && data.readUInt16BE(0) === 0xffd8) return 'jpg';
+  if (data.toString('latin1', 0, 4) === 'RIFF') return 'webp';
+}
+
 export const round = (number) => Math.round(number * 100) / 100;
 
-// total and pass or fail. Needs the pass marks of the total and of every section.
-export function getResult(test, sections, finalScore) {
+// marks of every section and the total
+export function getResult(finalScore) {
   const marks = JSON.parse(finalScore);
-  const total = round(Object.values(marks).reduce((sum, m) => sum + m, 0));
-  const checks = [{ got: total, need: test.pass_marks }];
-  for (const s of sections) checks.push({ got: marks[s.id], need: s.pass_marks });
-
-  const needed = checks.filter((c) => c.need !== null);
-  return { marks, total, pass: needed.length ? needed.every((c) => c.got >= c.need) : null };
+  return { marks, total: round(Object.values(marks).reduce((sum, m) => sum + m, 0)) };
 }
 
 export async function submitTest(candidateId, reason) {
@@ -127,7 +134,7 @@ export async function submitTest(candidateId, reason) {
   const questions = await getStartedQuestions(c.test_id);
 
   const marks = {};
-  for (const section of await getSections(c.test_id)) marks[section.id] = 0;
+  for (const section of await getLiveSections(c.test_id)) marks[section.id] = 0;
   for (const q of questions) marks[q.section_id] = round(marks[q.section_id] + checkAnswer(q, answers[q.id]));
   const unchecked = questions.filter((q) => q.type === 'written' && isAnswered(answers[q.id])).length;
 
@@ -147,5 +154,4 @@ export async function closeFinishedTests() {
     for (const c of writing) await submitTest(c.id, 'Time over');
     await query("UPDATE tests SET status = 'ended' WHERE id = ?", [test.id]);
   }
-  if (tests.length) memory.clear();
 }

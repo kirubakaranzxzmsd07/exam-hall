@@ -1,3 +1,18 @@
+/* English letters, and Tamil letters that load only when the page has Tamil text */
+@font-face {
+  font-family: 'Anek Latin';
+  src: url('@fontsource-variable/anek-latin/files/anek-latin-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Anek Tamil';
+  src: url('@fontsource-variable/anek-tamil/files/anek-tamil-tamil-wght-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+964-965, U+B80-BFF, U+200C-200D, U+25CC;
+}
+
 /* Looks like an OMR sheet: pink is the printed form, blue is the pen (answers and buttons) */
 :root {
   --tint: #fef4f8;
@@ -18,7 +33,7 @@
 html, body { margin: 0; overscroll-behavior: none; }
 
 body {
-  font: 400 17px/1.5 'Anek Latin Variable', 'Anek Tamil Variable', sans-serif;
+  font: 400 17px/1.5 'Anek Latin', 'Anek Tamil', sans-serif;
   color: var(--text);
   background: #fff;
   -webkit-text-size-adjust: 100%;
@@ -54,6 +69,7 @@ button.stop { background: var(--red); border-color: var(--red); }
 button.link { border: 0; padding: 0; background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 button.danger { color: var(--red); }
 button.big { font-size: 20px; padding: 12px 40px; }
+button.language { font-family: sans-serif; } /* no font download only for this word */
 @media (hover: hover) {
   button:hover { background: #111d5c; }
   button.plain:hover { background: #eef0fa; }
@@ -84,7 +100,7 @@ legend { padding: 0; font-weight: 600; }
 summary { min-height: 44px; padding: 8px 0; font-weight: 600; color: var(--ink); cursor: pointer; }
 details label { margin-top: 12px; }
 
-.loading { padding: 40px 24px; text-align: center; color: var(--soft); }
+.loading { padding: 40px 24px; text-align: center; color: var(--soft); font-family: sans-serif; } /* the page comes first, then the font */
 .error { padding: 10px 14px; border-left: 4px solid var(--red); background: #fdecec; color: #7d0d15; }
 .error ul { margin-top: 6px; padding-left: 20px; list-style: disc; }
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -123,7 +139,8 @@ details label { margin-top: 12px; }
 /* ---------- page ---------- */
 
 .bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 60px; padding: 0 24px; background: var(--tint); border-bottom: 1px solid var(--line); }
-.brand { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 19px; }
+.bar .buttons { justify-content: flex-end; }
+.brand { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 19px; white-space: nowrap; }
 .brand i { width: 13px; height: 13px; margin-top: -3px; border: 1.5px solid var(--print); border-radius: 50%; background: #fff; }
 .brand i.on { background: var(--ink); border-color: var(--ink); }
 .brand i:nth-child(3) { margin-right: 6px; }
@@ -134,8 +151,10 @@ details label { margin-top: 12px; }
 .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; }
 .box { display: grid; gap: 16px; padding: 20px; border: 1px solid var(--line); background: var(--tint); }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; }
-.pass-marks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; align-items: end; }
 .check { display: flex; align-items: center; gap: 10px; }
+
+.month { padding: 12px 16px; background: var(--tint); border-left: 4px solid var(--print); }
+.month b { display: block; }
 
 .list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .list a { flex: 1 1 260px; font-size: 19px; font-weight: 600; }
@@ -193,8 +212,8 @@ td button { min-height: 36px; padding: 2px 14px; }
 .written input { width: 96px; margin: 0; }
 .written + button { margin-top: 14px; }
 .unchecked { padding: 2px 8px; border-radius: 3px; background: var(--marker); }
-.Pass { color: var(--green); }
-.Fail { color: var(--red); }
+.right { color: var(--green); }
+.wrong { color: var(--red); }
 .logs time { display: inline-block; min-width: 100px; color: var(--soft); }
 
 .cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; background: rgb(28 43 120 / 0.55); }
@@ -222,9 +241,16 @@ td button { min-height: 36px; padding: 2px 14px; }
 .section-list { width: 100%; }
 .section-list li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .waiting { padding: 12px 16px; background: var(--tint); border-left: 4px solid var(--print); font-weight: 600; }
-.result { display: flex; align-items: baseline; gap: 10px; font-size: 20px; }
-.result strong { font-size: 64px; line-height: 1; color: var(--ink); }
-.result b { margin-left: auto; font-size: 28px; }
+.result { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: last baseline; gap: 12px 24px; }
+.result span { display: block; color: var(--soft); }
+.result strong, .result b { line-height: 1.1; color: var(--ink); }
+.result strong { font-size: 64px; }
+.result b { font-size: 34px; }
+.rank-list { display: grid; gap: 10px; width: 100%; margin-top: 14px; }
+.rank-list ul { border-top: 2px solid var(--print); }
+.rank-list li { display: flex; align-items: center; gap: 14px; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+.rank-list li > :nth-child(2) { flex: 1; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.rank-list .me { background: var(--tint); font-weight: 650; }
 
 /* ---------- question paper ---------- */
 

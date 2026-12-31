@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+const focus = (box) => box?.focus(); // the cursor is in the name box when the form opens
+
 export default function SectionForm({ section, onSave, onCancel }) {
   const [error, setError] = useState('');
 
@@ -17,7 +19,7 @@ export default function SectionForm({ section, onSave, onCancel }) {
       <h2>{section ? 'Edit section' : 'Add a section'}</h2>
       <div className="columns">
         <label>
-          Section name <input name="title" maxLength="80" defaultValue={section?.title} required autoFocus />
+          Section name <input name="title" maxLength="80" defaultValue={section?.title} required ref={focus} />
         </label>
         <label>
           Time (minutes){' '}

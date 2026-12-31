@@ -11,7 +11,6 @@ CREATE TABLE IF NOT EXISTS tests (
   status ENUM('draft', 'live', 'ended') NOT NULL DEFAULT 'draft',
   started_at BIGINT,                         -- all times are saved in milliseconds
   ends_at BIGINT,
-  pass_marks DECIMAL(6,2),                   -- for the total
   result_out BOOLEAN NOT NULL DEFAULT FALSE
 ) /*T![auto_id_cache] AUTO_ID_CACHE=1 */;
 
@@ -21,7 +20,6 @@ CREATE TABLE IF NOT EXISTS sections (
   title VARCHAR(80) NOT NULL,                -- Aptitude, Reasoning, English
   minutes INT NOT NULL,                      -- time limit of this section
   extra INT NOT NULL DEFAULT 0,              -- minutes added by the admin during the test
-  pass_marks DECIMAL(6,2),
   FOREIGN KEY (test_id) REFERENCES tests(id) ON DELETE CASCADE
 ) /*T![auto_id_cache] AUTO_ID_CACHE=1 */;
 

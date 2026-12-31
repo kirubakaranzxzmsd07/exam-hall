@@ -17,18 +17,37 @@ export default function TestPage() {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
 
-  const load = () => api('/admin/tests/' + id).then(setTest, (err) => err.status < 500 && navigate('/admin'));
+  const load = (part = '') =>
+    api(`/admin/tests/${id}${part}`).then(
+      (data) => setTest((old) => ({ ...old, ...data })),
+      (err) => err.status < 500 && navigate('/admin'),
+    );
 
-  // gets new candidates and live status every 2 seconds, but not when the test is over or this tab is in the background
+  // Gets new candidates and the live status every few seconds, but not when the test is over or this tab is in the
+  // background. Questions cannot change during the test, so they are not loaded again then.
   const over = test?.status === 'ended';
+  const live = test?.status === 'live';
   useEffect(() => {
     load();
     if (over) return;
+    const seconds = live ? 5 : 3;
     const timer = setInterval(() => {
-      if (!document.hidden) load();
-    }, 2000);
+      if (!document.hidden) load(live ? '?only=candidates' : '');
+    }, seconds * 1000);
     return () => clearInterval(timer);
-  }, [id, over]);
+  }, [id, over, live]);
+
+  // the clock goes on every second between two answers of the server
+  useEffect(() => {
+    if (!live) return;
+    const tick = setInterval(() => {
+      setTest((old) => ({
+        ...old,
+        running: old.running && { ...old.running, left: Math.max(0, old.running.left - 1) },
+      }));
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [live]);
 
   // saves a change and shows the new data
   async function send(url, method, body) {
@@ -172,7 +191,7 @@ export default function TestPage() {
           ))}
         </nav>
 
-        {tab === 'Questions' && <Questions test={test} send={send} onSaved={load} />}
+        {tab === 'Questions' && <Questions test={test} send={send} onSaved={() => load()} />}
         {tab === 'Candidates' && <Candidates test={test} send={send} />}
         {tab === 'Results' && <Results test={test} send={send} />}
       </main>

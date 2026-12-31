@@ -11,7 +11,8 @@ async function shrinkPicture(file) {
   pen.fillStyle = '#fff'; // for pictures with no background
   pen.fillRect(0, 0, canvas.width, canvas.height);
   pen.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', 0.85);
+  const webp = canvas.toDataURL('image/webp', 0.85); // smaller than JPG, but Safari cannot make it
+  return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.85);
 }
 
 const emptyOption = { text: '', tamil: '', correct: false };

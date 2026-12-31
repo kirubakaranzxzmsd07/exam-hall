@@ -82,7 +82,7 @@ Your old website and email on this domain are not changed, because you only add 
 ## On the exam day
 
 1. Open the admin page 5 minutes before you need it. This wakes up the app.
-2. Log in again if it asks. The admin is logged out when the app sleeps or restarts.
+2. Log in again if it asks. A login is good for 12 hours.
 3. Copy the join link from `https://exam.yourdomain.com/admin` and share it.
 4. After the exam press **Download Excel** and keep the file as your backup.
 
@@ -92,10 +92,12 @@ When you change the code, push it to GitHub and the new version goes online by i
 
 |            | Free          | One exam (70 people, 1 hour) |
 | ---------- | ------------- | ---------------------------- |
-| Render     | 5 GB data     | about 0.2 GB                 |
-| TiDB Cloud | 50 million RU | about 1 million RU           |
+| Render     | 5 GB data     | 0.05 to 0.1 GB               |
+| TiDB Cloud | 50 million RU | about 0.4 million RU         |
 
-So about 20 full exams in a month are free. If a limit is used up, the app stops until the next month.
+So about 50 full exams in a month are free, also with 10 pictures in each. The count starts again on the 1st of every month. If a limit is used up, the app stops until then.
+
+See what you have used in Render: **Billing > Monthly Included Usage**.
 
 ## Problems
 
@@ -107,4 +109,4 @@ In Render open your service and look at **Logs**. To correct a value open **Envi
 | `insecure transport are prohibited`           | `DB_SSL` must be `true` in small letters                                 |
 | `Access denied` or `Missing user name prefix` | Copy `DB_USER` (with the letters before `.root`) and `DB_PASSWORD` again |
 | `ENOTFOUND` or `ETIMEDOUT`                    | Check `DB_HOST` and `DB_PORT`                                            |
-| A loading page for about 1 minute             | Normal, the app was sleeping                                             |
+| A loading page or 502 for about 1 minute      | Normal, the app was sleeping. Wait and refresh                           |

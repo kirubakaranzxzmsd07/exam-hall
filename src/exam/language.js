@@ -31,8 +31,8 @@ const tamil = {
 
   // exam ID page
   'Exam ID': 'தேர்வு எண்',
-  'Note your exam ID and PIN. You need them to log in again.':
-    'உங்கள் தேர்வு எண்ணையும் PIN-ஐயும் குறித்து வைக்கவும். மீண்டும் உள்நுழைய அவை தேவை.',
+  'Note your exam ID and PIN. You need them to log in again. After the test your exam ID and name are enough.':
+    'உங்கள் தேர்வு எண்ணையும் PIN-ஐயும் குறித்து வைக்கவும். மீண்டும் உள்நுழைய அவை தேவை. தேர்வு முடிந்த பிறகு தேர்வு எண்ணும் பெயரும் போதும்.',
   Sections: 'பிரிவுகள்',
   '{0} questions, {1} minutes': '{0} வினாக்கள், {1} நிமிடங்கள்',
   Rules: 'விதிமுறைகள்',
@@ -45,6 +45,8 @@ const tamil = {
   'Do not answer phone calls or use the microphone of your keyboard. If you do, your test is submitted. Turn on Do Not Disturb now.':
     'தொலைபேசி அழைப்பை ஏற்கவோ, கீபோர்டின் மைக்கைப் பயன்படுத்தவோ வேண்டாம். அப்படிச் செய்தால் உங்கள் தேர்வு சமர்ப்பிக்கப்படும். இப்போதே Do Not Disturb-ஐ இயக்கவும்.',
   'Your answers are saved by themselves.': 'உங்கள் விடைகள் தானாகவே சேமிக்கப்படும்.',
+  'After the result, all candidates can see the rank list with names and marks.':
+    'முடிவு வெளியான பிறகு, பெயர்களும் மதிப்பெண்களும் உள்ள தரவரிசைப் பட்டியலை எல்லாத் தேர்வர்களும் பார்க்கலாம்.',
   'Start test': 'தேர்வைத் தொடங்கு',
   'Waiting for the admin to start the test. Keep this page open.':
     'நிர்வாகி தேர்வைத் தொடங்கும் வரை காத்திருக்கவும். இந்தப் பக்கத்தைத் திறந்தே வைக்கவும்.',
@@ -104,14 +106,16 @@ const tamil = {
   'Phone call or microphone': 'தொலைபேசி அழைப்பு அல்லது மைக்',
   'Opened another window or app': 'வேறு சாளரம் அல்லது செயலியைத் திறந்தது',
   'Time over': 'நேரம் முடிந்தது',
-  'Your result will come on this page after the admin publishes it. You can close it now and open the same link later.':
-    'நிர்வாகி வெளியிட்ட பிறகு உங்கள் முடிவு இந்தப் பக்கத்தில் வரும். இப்போது மூடிவிட்டு, பிறகு இதே இணைப்பைத் திறக்கலாம்.',
+  'Your result will come on this page after the admin publishes it. You can close it now and open the same link later. If you have to log in then, use your exam ID and name.':
+    'நிர்வாகி வெளியிட்ட பிறகு உங்கள் முடிவு இந்தப் பக்கத்தில் வரும். இப்போது மூடிவிட்டு, பிறகு இதே இணைப்பைத் திறக்கலாம். அப்போது உள்நுழையக் கேட்டால், உங்கள் தேர்வு எண்ணையும் பெயரையும் உள்ளிடவும்.',
   'Your result': 'உங்கள் தேர்வு முடிவு',
   '{0}, exam ID {1}': '{0}, தேர்வு எண் {1}',
   'out of {0}': '/ {0}',
-  Pass: 'தேர்ச்சி',
-  Fail: 'தேர்ச்சி இல்லை',
+  Rank: 'தரவரிசை',
+  Marks: 'மதிப்பெண்',
+  'Rank list': 'தரவரிசைப் பட்டியல்',
   'This test is over': 'இந்தத் தேர்வு முடிந்தது',
+  'This test is over. Log in to see your result.': 'இந்தத் தேர்வு முடிந்தது. உங்கள் முடிவைப் பார்க்க உள்நுழையவும்.',
   'You did not write this test. Contact the admin if this is a mistake.':
     'நீங்கள் இந்தத் தேர்வை எழுதவில்லை. இது தவறு என்றால் நிர்வாகியைத் தொடர்பு கொள்ளவும்.',
   'Your test was closed': 'உங்கள் தேர்வு மூடப்பட்டது',
@@ -120,6 +124,8 @@ const tamil = {
 
   // error messages, some come from the server
   'Wrong exam ID or PIN': 'தேர்வு எண் அல்லது PIN தவறு',
+  'Exam ID and name do not match. Type the name as you gave it in the form.':
+    'தேர்வு எண்ணும் பெயரும் பொருந்தவில்லை. படிவத்தில் கொடுத்தபடியே பெயரை உள்ளிடவும்.',
   'Your test is open on another device. Ask the admin to allow you again.':
     'உங்கள் தேர்வு வேறு சாதனத்தில் திறந்துள்ளது. மீண்டும் அனுமதிக்க நிர்வாகியிடம் கேட்கவும்.',
   'Too many tries. Wait 15 minutes.': 'பல முறை முயன்றுவிட்டீர்கள். 15 நிமிடங்கள் காத்திருக்கவும்.',

@@ -1,6 +1,6 @@
 // The Excel package is loaded only when it is used.
 import { sum } from '../api';
-import { rankList, resultText } from './rank';
+import { rankList } from './rank';
 
 const OPTIONS = { fontFamily: 'Calibri', fontSize: 11, worker: false };
 
@@ -15,7 +15,6 @@ export async function downloadResult(test) {
     ...fields,
     ...(test.sections.length > 1 ? test.sections.map((s) => `${s.title} (${s.marks})`) : []),
     `Total (${sum(test.sections, 'marks')})`,
-    'Result',
     'How it ended',
   ];
   const rows = rankList(test.candidates).map((c) => [
@@ -24,8 +23,7 @@ export async function downloadResult(test) {
     ...fields.map((f) => c.details[f]),
     ...(test.sections.length > 1 ? test.sections.map((s) => c.result?.marks[s.id]) : []),
     c.result?.total,
-    resultText(c),
-    c.reason,
+    c.result ? c.reason : 'Absent',
   ]);
   // every column is as wide as its longest value
   const table = [head, ...rows];

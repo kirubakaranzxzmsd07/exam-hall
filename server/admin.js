@@ -13,13 +13,13 @@ import {
   getTimetable,
   isAnswered,
   isOver,
+  pictureType,
   round,
   visitorIp,
 } from './helpers.js';
 
 const router = Router();
 const MAX_QUESTIONS = 70;
-const logins = new Set(); // admin has to log in again after a server restart
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -29,25 +29,34 @@ const limiter = rateLimit({
   message: { error: 'Too many wrong tries. Wait 15 minutes.' },
 });
 
+// The login cookie is "time.signature". It is good for 12 hours, also after a server restart, but not after a new password.
+const key = `${process.env.ADMIN_PASSWORD} ${process.env.DB_PASSWORD}`;
+const sign = (time) => `${time}.${crypto.createHmac('sha256', key).update(String(time)).digest('hex')}`;
+
+function isLoggedIn(cookie = '') {
+  const [time] = cookie.split('.');
+  const correct = Buffer.from(sign(time));
+  const given = Buffer.from(cookie);
+  return Number(time) > Date.now() && given.length === correct.length && crypto.timingSafeEqual(given, correct);
+}
+
 router.post('/login', limiter, (req, res) => {
   const { username, password } = req.body;
   if (username !== process.env.ADMIN_USER || password !== process.env.ADMIN_PASSWORD)
     fail(400, 'Wrong username or password');
 
-  const token = crypto.randomUUID();
-  logins.add(token);
+  const token = sign(Date.now() + 12 * 60 * 60 * 1000);
   res.cookie('admin', token, { httpOnly: true, sameSite: 'strict', secure: req.secure });
   res.json({ ok: true });
 });
 
 // everything below this line needs admin login
 router.use((req, res, next) => {
-  if (!logins.has(req.cookies.admin)) fail(401, 'Log in first');
+  if (!isLoggedIn(req.cookies.admin)) fail(401, 'Log in first');
   next();
 });
 
 router.post('/logout', (req, res) => {
-  logins.delete(req.cookies.admin);
   res.clearCookie('admin');
   res.json({ ok: true });
 });
@@ -67,7 +76,7 @@ async function getDraftTest(id) {
 
 const newCode = () => crypto.randomBytes(5).toString('hex');
 
-// empty box means no pass marks
+// empty box means no marks yet
 const readMarks = (value) => (value === '' || value == null ? null : Number(value));
 
 function readTest(body) {
@@ -132,10 +141,11 @@ router.post('/tests', async (req, res) => {
 
 router.get('/tests/:id', async (req, res) => {
   const test = await getTest(req.params.id);
-  // the answers are not loaded here, this page asks every 2 seconds
+  // The page asks every few seconds for the candidates. The answers are not loaded here,
+  // and the questions only when the page opens or the admin changed something.
   const [sections, questions, rows] = await Promise.all([
     getSections(test.id),
-    getQuestions(test.id),
+    req.query.only === 'candidates' ? undefined : getQuestions(test.id),
     query(
       `SELECT id, exam_id, pin, status, reason, details, answered, unchecked, score, final_score, last_seen
        FROM candidates WHERE test_id = ? ORDER BY exam_id, id`,
@@ -153,9 +163,9 @@ router.get('/tests/:id', async (req, res) => {
     unchecked: c.unchecked,
     offline: c.status === 'writing' && Date.now() - c.last_seen > 15000,
     score: c.score && JSON.parse(c.score),
-    result: c.status === 'submitted' ? getResult(test, sections, c.final_score) : null,
+    result: c.status === 'submitted' ? getResult(c.final_score) : null,
   }));
-  const running = test.status === 'live' ? getRunning(await getTimetable(test)) : null;
+  const running = (test.status === 'live' && getRunning(getTimetable(test, sections))) || null;
   res.json({ ...test, running, sections, questions, candidates });
 });
 
@@ -180,16 +190,15 @@ router.delete('/tests/:id', async (req, res) => {
 router.post('/tests/:id/copy', async (req, res) => {
   const test = await getTest(req.params.id);
   const copy = await query(
-    `INSERT INTO tests (title, code, fields, first_id, seats, shuffle_options, pass_marks)
-     SELECT ?, ?, fields, first_id, seats, shuffle_options, pass_marks FROM tests WHERE id = ?`,
+    `INSERT INTO tests (title, code, fields, first_id, seats, shuffle_options)
+     SELECT ?, ?, fields, first_id, seats, shuffle_options FROM tests WHERE id = ?`,
     [`${test.title.slice(0, 110)} (copy)`, newCode(), test.id],
   );
   for (const section of await getSections(test.id)) {
-    const newSection = await query('INSERT INTO sections (test_id, title, minutes, pass_marks) VALUES (?, ?, ?, ?)', [
+    const newSection = await query('INSERT INTO sections (test_id, title, minutes) VALUES (?, ?, ?)', [
       copy.insertId,
       section.title,
       section.minutes,
-      section.pass_marks,
     ]);
     for (const q of await query('SELECT id FROM questions WHERE section_id = ? ORDER BY id', [section.id])) {
       const newQuestion = await query(
@@ -225,7 +234,7 @@ router.post('/tests/:id/start', async (req, res) => {
 // 5 more minutes for the section that is open now, the next sections start later
 router.post('/tests/:id/extra', async (req, res) => {
   const test = await getTest(req.params.id);
-  const running = test.status === 'live' && getRunning(await getTimetable(test));
+  const running = test.status === 'live' && getRunning(getTimetable(test, await getSections(test.id)));
   if (!running) fail(400, 'No section is open now');
   await query('UPDATE sections SET extra = extra + 5 WHERE id = ?', [running.id]);
   await query('UPDATE tests SET ends_at = ends_at + 5 * 60000 WHERE id = ?', [test.id]);
@@ -238,17 +247,11 @@ router.post('/tests/:id/stop', async (req, res) => {
   res.json({ ok: true });
 });
 
+// shows or hides the result for the candidates
 router.put('/tests/:id/result', async (req, res) => {
   const test = await getTest(req.params.id);
   if (test.status !== 'ended') fail(400, 'Wait until the test is over');
-  await query('UPDATE tests SET pass_marks = ?, result_out = ? WHERE id = ?', [
-    readMarks(req.body.pass_marks),
-    Boolean(req.body.result_out),
-    test.id,
-  ]);
-  for (const [id, marks] of Object.entries(req.body.sections || {})) {
-    await query('UPDATE sections SET pass_marks = ? WHERE id = ? AND test_id = ?', [readMarks(marks), id, test.id]);
-  }
+  await query('UPDATE tests SET result_out = ? WHERE id = ?', [Boolean(req.body.result_out), test.id]);
   res.json({ ok: true });
 });
 
@@ -281,11 +284,11 @@ router.delete('/tests/:id/sections/:sid', async (req, res) => {
 
 // ---------- questions ----------
 
-// Picture comes from the browser as "data:image/jpeg;base64,...". null removes it, undefined changes nothing.
+// Picture comes from the browser as "data:image/webp;base64,...". null removes it, undefined changes nothing.
 function readPicture(picture) {
   if (!picture) return picture;
   const data = Buffer.from(String(picture).split(',')[1] || '', 'base64');
-  if (data.length < 2 || data.readUInt16BE(0) !== 0xffd8) fail(400, 'The picture must be a JPG'); // every JPG starts with FFD8
+  if (!pictureType(data)) fail(400, 'The picture must be a JPG or WebP');
   return data;
 }
 
@@ -334,7 +337,7 @@ router.delete('/tests/:id/questions/:qid', async (req, res) => {
 router.get('/pictures/:id', async (req, res) => {
   const [picture] = await query('SELECT data FROM pictures WHERE id = ?', [req.params.id]);
   if (!picture) fail(404, 'Picture not found');
-  res.type('jpg').set('Cache-Control', 'private, max-age=3600').send(picture.data);
+  res.type(pictureType(picture.data)).set('Cache-Control', 'private, max-age=3600').send(picture.data);
 });
 
 // ---------- candidates ----------
