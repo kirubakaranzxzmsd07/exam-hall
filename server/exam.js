@@ -90,6 +90,14 @@ async function saveAnswers(me, answers, timetable) {
   ]);
 }
 
+// why the test is stopped now: a phone call, or the candidate left. Empty when the candidate is writing.
+async function saveReason(me, given) {
+  const reason = given ? String(given).slice(0, 100) : null;
+  if (reason === me.reason) return;
+  await query("UPDATE candidates SET reason = ? WHERE id = ? AND status = 'writing'", [reason, me.id]);
+  await addLog(me.id, reason || 'Continued the test');
+}
+
 // everyone who wrote the test, highest marks first
 async function getRanks(testId) {
   const rows = await query(
@@ -107,6 +115,9 @@ async function getRanks(testId) {
 // used by the form, waiting, hall ticket and result screens
 router.get('/:code', async (req, res) => {
   const { test, me } = req;
+  // a new visitor gets the login cookie before the form, see /register
+  if (!req.cookies['exam_' + test.code]) saveCookie(req, res, crypto.randomUUID());
+
   const sections = await getLiveSections(test.id);
   const fields = splitFields(test.fields);
   const over = test.status === 'ended';
@@ -139,6 +150,8 @@ router.get('/:code', async (req, res) => {
 
 router.post('/:code/register', limiter, async (req, res) => {
   if (req.test.status === 'ended') fail(403, 'This test is over');
+  // weak internet: the details are already here, only our answer did not reach the phone
+  if (req.me) return res.json({ ok: true });
 
   const details = {};
   for (const field of splitFields(req.test.fields)) {
@@ -147,7 +160,7 @@ router.post('/:code/register', limiter, async (req, res) => {
       .slice(0, 100);
     if (!details[field]) fail(400, `Enter your ${field}`);
   }
-  const token = crypto.randomUUID();
+  const token = req.cookies['exam_' + req.test.code] || crypto.randomUUID();
   await query('INSERT INTO candidates (test_id, pin, token, details) VALUES (?, ?, ?, ?)', [
     req.test.id,
     crypto.randomInt(100000, 1000000),
@@ -231,7 +244,10 @@ router.post('/:code/start', async (req, res) => {
     [Date.now(), me?.id || 0],
   );
   if (!result.affectedRows) fail(403, 'Ask the admin to allow you');
-  await addLog(me.id, 'Started the test');
+  await addLog(
+    me.id,
+    req.body?.noticesCalls === false ? 'Started the test. This phone does not show phone calls' : 'Started the test',
+  );
   res.json(await getPaper(test, me));
 });
 
@@ -258,7 +274,10 @@ router.post('/:code/save', async (req, res) => {
   const { test, me } = req;
   if (!me) fail(401, 'Log in again');
   const timetable = getTimetable(test, await getLiveSections(test.id));
-  if (me.status === 'writing') await saveAnswers(me, req.body.answers, timetable);
+  if (me.status === 'writing') {
+    await saveAnswers(me, req.body.answers, timetable);
+    await saveReason(me, req.body.reason);
+  }
   const running = getRunning(timetable);
   res.json({ status: me.status, section: running?.id, left: running?.left });
 });

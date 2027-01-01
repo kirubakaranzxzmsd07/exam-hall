@@ -40,10 +40,10 @@ const tamil = {
     '{1} நிமிடங்களில் {0} வினாக்கள். நிர்வாகி தேர்வைத் தொடங்கியதும் நேரம் ஓடத் தொடங்கும்.',
   'When the time of a section is over, the next section opens by itself. You cannot go back.':
     'ஒரு பிரிவின் நேரம் முடிந்ததும் அடுத்த பிரிவு தானாகவே திறக்கும். முந்தைய பிரிவுக்குத் திரும்ப முடியாது.',
-  'Do not leave the test screen. If you change the tab, open another app, close full screen or refresh, your test is submitted at once.':
-    'தேர்வுத் திரையை விட்டு வெளியேற வேண்டாம். வேறு டேப் அல்லது செயலியைத் திறந்தால், முழுத்திரையை மூடினால் அல்லது பக்கத்தை ரீஃப்ரெஷ் செய்தால், உங்கள் தேர்வு உடனே சமர்ப்பிக்கப்படும்.',
-  'Do not answer phone calls or use the microphone of your keyboard. If you do, your test is submitted. Turn on Do Not Disturb now.':
-    'தொலைபேசி அழைப்பை ஏற்கவோ, கீபோர்டின் மைக்கைப் பயன்படுத்தவோ வேண்டாம். அப்படிச் செய்தால் உங்கள் தேர்வு சமர்ப்பிக்கப்படும். இப்போதே Do Not Disturb-ஐ இயக்கவும்.',
+  'Stay on the test screen until you press Exit. If you open another app or close full screen, come back and press Continue test within {0} seconds, or your test is submitted. You can come back only {1} times.':
+    '"வெளியேறு" பொத்தானை அழுத்தும் வரை தேர்வுத் திரையிலேயே இருக்கவும். வேறு செயலியைத் திறந்தாலோ முழுத்திரையை மூடினாலோ, {0} நொடிகளுக்குள் திரும்பி வந்து "தேர்வைத் தொடர்" பொத்தானை அழுத்தவும். இல்லையென்றால் உங்கள் தேர்வு சமர்ப்பிக்கப்படும். {1} முறை மட்டுமே திரும்பி வரலாம்.',
+  'If someone calls, cut the call within {0} seconds. If you attend it, your test is submitted and closed. The microphone of the keyboard is also not allowed. Turn on Do Not Disturb now.':
+    'யாராவது அழைத்தால், {0} நொடிகளுக்குள் அழைப்பைத் துண்டிக்கவும். அழைப்பை ஏற்றால், உங்கள் தேர்வு சமர்ப்பிக்கப்பட்டு மூடப்படும். கீபோர்டின் மைக்கையும் பயன்படுத்தக் கூடாது. இப்போதே Do Not Disturb-ஐ இயக்கவும்.',
   'Your answers are saved by themselves.': 'உங்கள் விடைகள் தானாகவே சேமிக்கப்படும்.',
   'After the result, all candidates can see the rank list with names and marks.':
     'முடிவு வெளியான பிறகு, பெயர்களும் மதிப்பெண்களும் உள்ள தரவரிசைப் பட்டியலை எல்லாத் தேர்வர்களும் பார்க்கலாம்.',
@@ -80,10 +80,13 @@ const tamil = {
   'For review {0}': 'பிறகு பார்க்க {0}',
   '{0} opens when this time is over.': 'இந்த நேரம் முடிந்ததும் {0} திறக்கும்.',
   'Submit test': 'தேர்வைச் சமர்ப்பி',
-  'Submit your test?': 'தேர்வைச் சமர்ப்பிக்கவா?',
+  Exit: 'வெளியேறு',
+  'Exit and submit your test?': 'தேர்வைச் சமர்ப்பித்து வெளியேறவா?',
   '{0} answered, {1} not answered, {2} marked for review. You cannot come back after this.':
     'விடை அளித்தவை {0}, விடை அளிக்காதவை {1}, பிறகு பார்க்கக் குறித்தவை {2}. இதற்குப் பிறகு திரும்பி வர முடியாது.',
-  'Keep writing': 'தொடர்ந்து எழுது',
+  '{0} opens later. If you exit now, you cannot write it.': '{0} பிறகு திறக்கும். இப்போது வெளியேறினால் அதை எழுத முடியாது.',
+  'Continue test': 'தேர்வைத் தொடர்',
+  'Exit and submit': 'சமர்ப்பித்து வெளியேறு',
   'Time is over': 'நேரம் முடிந்தது',
   'Opening the next section: {0}.': 'அடுத்த பிரிவு திறக்கிறது: {0}.',
   'Submitting your test': 'உங்கள் தேர்வு சமர்ப்பிக்கப்படுகிறது',
@@ -92,11 +95,13 @@ const tamil = {
   'No internet. Keep this page open, we are trying again.': 'இணையம் இல்லை. இந்தப் பக்கத்தைத் திறந்தே வைக்கவும், மீண்டும் முயல்கிறோம்.',
 
   // warnings
-  'Cut the call or turn off the microphone of your keyboard now, or your test will be submitted.':
-    'அழைப்பைத் துண்டிக்கவும் அல்லது கீபோர்டின் மைக்கை அணைக்கவும். இல்லையென்றால் உங்கள் தேர்வு சமர்ப்பிக்கப்படும்.',
-  'Go back to your test': 'தேர்வுக்குத் திரும்பவும்',
-  'Close the other window or notification now, or your test will be submitted.':
-    'மற்ற சாளரத்தை அல்லது அறிவிப்பை இப்போதே மூடவும். இல்லையென்றால் உங்கள் தேர்வு சமர்ப்பிக்கப்படும்.',
+  'Cut the call now. If you attend it or let it ring, your test is submitted and closed.':
+    'அழைப்பை உடனே துண்டிக்கவும். அதை ஏற்றாலோ தொடர்ந்து ஒலிக்க விட்டாலோ, உங்கள் தேர்வு சமர்ப்பிக்கப்பட்டு மூடப்படும்.',
+  'Continue your test?': 'தேர்வைத் தொடரவா?',
+  'You left the test. If you do not continue now, your test is submitted and closed.':
+    'தேர்வை விட்டு வெளியேறினீர்கள். இப்போது தொடராவிட்டால், உங்கள் தேர்வு சமர்ப்பிக்கப்பட்டு மூடப்படும்.',
+  'Warning {0} of {1}. After that, leaving again submits your test at once.':
+    'எச்சரிக்கை {0} / {1}. அதன் பிறகு மீண்டும் வெளியேறினால், தேர்வு உடனே சமர்ப்பிக்கப்படும்.',
 
   // after the test
   'Test submitted': 'தேர்வு சமர்ப்பிக்கப்பட்டது',
@@ -105,6 +110,7 @@ const tamil = {
   'Closed full screen': 'முழுத்திரையை மூடியது',
   'Phone call or microphone': 'தொலைபேசி அழைப்பு அல்லது மைக்',
   'Opened another window or app': 'வேறு சாளரம் அல்லது செயலியைத் திறந்தது',
+  'Closed or refreshed the page': 'பக்கத்தை மூடியது அல்லது ரீஃப்ரெஷ் செய்தது',
   'Time over': 'நேரம் முடிந்தது',
   'Your result will come on this page after the admin publishes it. You can close it now and open the same link later. If you have to log in then, use your exam ID and name.':
     'நிர்வாகி வெளியிட்ட பிறகு உங்கள் முடிவு இந்தப் பக்கத்தில் வரும். இப்போது மூடிவிட்டு, பிறகு இதே இணைப்பைத் திறக்கலாம். அப்போது உள்நுழையக் கேட்டால், உங்கள் தேர்வு எண்ணையும் பெயரையும் உள்ளிடவும்.',
@@ -137,6 +143,8 @@ const tamil = {
   'Disconnect the second screen and try again.': 'இரண்டாவது திரையின் இணைப்பைத் துண்டித்து மீண்டும் முயலவும்.',
   'Full screen did not open. Open this link in Chrome and try again.':
     'முழுத்திரை திறக்கவில்லை. இந்த இணைப்பை Chrome-இல் திறந்து மீண்டும் முயலவும்.',
+  'Cut the phone call and try again.': 'தொலைபேசி அழைப்பைத் துண்டித்து மீண்டும் முயலவும்.',
+  'Close the split screen and try again.': 'இரண்டாகப் பிரிந்த திரையை (split screen) மூடி மீண்டும் முயலவும்.',
   'No internet. Check your connection and try again.': 'இணையம் இல்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.',
   'Something went wrong. Try again.': 'ஏதோ தவறு நடந்தது. மீண்டும் முயலவும்.',
 };

@@ -63,8 +63,15 @@ When the time of a section is over, the next one opens for everyone and nobody c
 **Add 5 minutes** gives more time to the section that is open now, for example after an internet problem.
 **Copy test** makes the same test again with a new link for the next batch.
 
-The test is submitted by itself if the candidate changes the tab or app, refreshes, closes full screen, answers a call, uses the microphone of the keyboard, or the time is over.
+When someone calls a candidate, a message covers the test for 5 seconds. If the call is not cut in that time, the test is submitted and closed.
+A candidate who leaves the test screen is asked **Continue test** or **Exit and submit**. They have 10 seconds to come back, and only 2 times. Refreshing or closing the page submits the test.
+These numbers are at the top of `src/exam/examLock.js`.
+
+**View** in Candidates shows every call and every time the candidate left.
 After a power cut or a mistake, press **Allow again** in Candidates. Old answers are kept.
+
+A website cannot block the Home button of a phone. On Android the candidate can turn on **App pinning** in the phone settings for that.
+A silent phone tells the website about a call only when the candidate attends it.
 
 ## Folders
 

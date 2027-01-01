@@ -146,12 +146,20 @@ export async function submitTest(candidateId, reason) {
   if (result.affectedRows) await addLog(candidateId, `Test submitted: ${reason}`);
 }
 
-// Runs every 5 seconds. When the time is over, submits for candidates who are offline or closed the page.
+// Runs every 5 seconds and submits for candidates who cannot do it themselves:
+// the time is over, or they left the test or attended a call and did not come back for a minute
 export async function closeFinishedTests() {
-  const tests = await query("SELECT id FROM tests WHERE status = 'live' AND ends_at < ?", [Date.now() - 10000]);
-  for (const test of tests) {
-    const writing = await query("SELECT id FROM candidates WHERE test_id = ? AND status = 'writing'", [test.id]);
-    for (const c of writing) await submitTest(c.id, 'Time over');
-    await query("UPDATE tests SET status = 'ended' WHERE id = ?", [test.id]);
+  const now = Date.now();
+  for (const test of await query("SELECT id, ends_at FROM tests WHERE status = 'live'")) {
+    const over = now > test.ends_at + 10000;
+    const writing = await query(
+      "SELECT id, reason, last_seen FROM candidates WHERE test_id = ? AND status = 'writing'",
+      [test.id],
+    );
+    for (const c of writing) {
+      if (over) await submitTest(c.id, 'Time over');
+      else if (c.reason && now > c.last_seen + 60000) await submitTest(c.id, c.reason);
+    }
+    if (over) await query("UPDATE tests SET status = 'ended' WHERE id = ?", [test.id]);
   }
 }

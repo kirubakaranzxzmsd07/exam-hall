@@ -221,6 +221,8 @@ td button { min-height: 36px; padding: 2px 14px; }
 .popup { display: grid; gap: 14px; width: 100%; max-width: 440px; max-height: 90dvh; overflow: auto; padding: 24px; border-radius: 3px; background: #fff; }
 .popup.wide { max-width: 900px; }
 .popup > strong { font-size: 56px; line-height: 1; color: var(--red); }
+/* always visible, also when the text is longer than a small phone */
+.popup > .buttons { position: sticky; bottom: -24px; margin-bottom: -24px; padding-bottom: 24px; background: #fff; }
 
 /* ---------- hall ticket and result ---------- */
 
@@ -254,14 +256,12 @@ td button { min-height: 36px; padding: 2px 14px; }
 
 /* ---------- question paper ---------- */
 
+.exam { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .paper {
   height: 100dvh;
   display: grid;
   grid-template: 'top top' auto 'question sheet' 1fr 'nav sheet' auto / minmax(0, 1fr) 316px;
   background: #fff;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
 }
 .paper-top, .paper-nav, .answer-sheet { z-index: 2; }
 .paper-top { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; padding: 8px 24px; background: var(--tint); border-bottom: 1px solid var(--line); }
@@ -318,13 +318,14 @@ td button { min-height: 36px; padding: 2px 14px; }
   td.buttons button { margin: 0; min-height: 44px; }
 
   .paper { grid-template: 'top' auto 'question' 1fr 'nav' auto / minmax(0, 1fr); }
-  /* first line: section and time, second line: ID and language */
-  .paper-top { display: grid; grid-template-columns: 1fr auto; padding: 6px 16px; gap: 0 14px; }
-  .paper-top b { white-space: normal; line-height: 1.25; }
+  /* first line: section and time, second line: ID, language and exit */
+  .paper-top { padding: 6px 16px; gap: 0 20px; }
+  .paper-top b { flex: 1 1 calc(100% - 150px); white-space: normal; line-height: 1.25; }
   .paper-top time { min-width: 92px; font-size: 22px; }
   .paper-top span, .paper-top button { order: 1; }
+  .paper-top span { flex: 1; }
   .paper-top button { margin: -8px 0; }
-  .offline-bar { order: 2; grid-column: 1 / -1; }
+  .offline-bar { order: 2; }
   .paper-question { padding: 18px 16px 30px; }
   .paper-question .question { font-size: 19px; }
   .paper-nav { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); gap: 8px; }

@@ -10,7 +10,7 @@ export default function Candidates({ test, send }) {
       pending: 'Waiting for you',
       accepted: 'Accepted',
       rejected: 'Rejected',
-      writing: `${c.offline ? 'Offline' : 'Writing'}, ${c.answered} answered`,
+      writing: `${c.offline ? 'Offline' : c.reason || 'Writing'}, ${c.answered} answered`,
       submitted: `Submitted: ${c.reason}`,
     })[c.status];
 

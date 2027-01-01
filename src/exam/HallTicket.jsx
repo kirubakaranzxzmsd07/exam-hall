@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { sum } from '../api';
-import { loadSound } from './examLock';
+import { AWAY_LIMIT, CALL_LIMIT, MAX_RETURNS, loadSound } from './examLock';
 
-export default function HallTicket({ exam, error, onStart, t }) {
+export default function HallTicket({ exam, error, busy, onStart, t }) {
   const { me } = exam;
   const questions = sum(exam.sections, 'questions');
   const minutes = sum(exam.sections, 'minutes');
@@ -74,12 +74,15 @@ export default function HallTicket({ exam, error, onStart, t }) {
           )}
           <li>
             {t(
-              'Do not leave the test screen. If you change the tab, open another app, close full screen or refresh, your test is submitted at once.',
+              'Stay on the test screen until you press Exit. If you open another app or close full screen, come back and press Continue test within {0} seconds, or your test is submitted. You can come back only {1} times.',
+              AWAY_LIMIT,
+              MAX_RETURNS,
             )}
           </li>
           <li>
             {t(
-              'Do not answer phone calls or use the microphone of your keyboard. If you do, your test is submitted. Turn on Do Not Disturb now.',
+              'If someone calls, cut the call within {0} seconds. If you attend it, your test is submitted and closed. The microphone of the keyboard is also not allowed. Turn on Do Not Disturb now.',
+              CALL_LIMIT,
             )}
           </li>
           <li>{t('Your answers are saved by themselves.')}</li>
@@ -90,8 +93,8 @@ export default function HallTicket({ exam, error, onStart, t }) {
       <footer>
         {error && <p className="error">{t(error)}</p>}
         {exam.status === 'live' ? (
-          <button className="big" onClick={onStart}>
-            {t('Start test')}
+          <button className="big" disabled={busy} onClick={onStart}>
+            {t(busy ? 'Loading' : 'Start test')}
           </button>
         ) : (
           <p className="waiting">{t('Waiting for the admin to start the test. Keep this page open.')}</p>

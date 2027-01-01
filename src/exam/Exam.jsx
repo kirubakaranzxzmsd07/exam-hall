@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, sum } from '../api';
 import Brand from '../Brand';
-import { lockScreen, unlockScreen } from './examLock';
+import { canNoticeCalls, lockScreen, unlockScreen } from './examLock';
 import { translate } from './language';
 import Join from './Join';
 import HallTicket from './HallTicket';
@@ -14,6 +14,8 @@ const code = window.location.pathname.split('/')[2]; // /exam/a1b2c3d4e5
 export default function Exam() {
   const [exam, setExam] = useState(null);
   const [paper, setPaper] = useState(null);
+  const [busy, setBusy] = useState(false); // "Start test" is pressed
+  const lost = useRef(false); // weak internet: no answer came after "Start test"
   const [error, setError] = useState('');
   const [language, setLanguage] = useState(document.cookie.includes('language=ta') ? 'ta' : 'en');
   const t = translate(language);
@@ -24,7 +26,18 @@ export default function Exam() {
     document.documentElement.lang = language;
   }, [language]);
 
-  const load = () => api('/exam/' + code).then(setExam, (err) => err.status && setError(err.message));
+  // gives true if the server answered
+  const load = () =>
+    api('/exam/' + code).then(
+      (data) => {
+        setExam(data);
+        return true;
+      },
+      (err) => {
+        if (err.status) setError(err.message);
+        return err.status < 500;
+      },
+    );
 
   // checks every 3 seconds if the admin accepted or started the test, after the test every 30 seconds for the result
   const wait = exam?.status === 'ended' ? 30000 : 3000;
@@ -38,19 +51,33 @@ export default function Exam() {
     return () => clearInterval(timer);
   }, [done, wait]);
 
+  async function getFirstPaper() {
+    try {
+      return await api(`/exam/${code}/start`, 'POST', { noticesCalls: canNoticeCalls() });
+    } catch (err) {
+      if (!err.status) lost.current = true;
+      if (!err.status || !lost.current) throw err;
+      return api(`/exam/${code}/paper`); // the try before did start the test, only its answer was lost
+    }
+  }
+
   async function start() {
+    setBusy(true);
     setError('');
     try {
       await lockScreen();
-      setPaper(await api(`/exam/${code}/start`, 'POST'));
+      setPaper(await getFirstPaper());
+      lost.current = false;
     } catch (err) {
       unlockScreen();
       setError(err.message);
     }
+    setBusy(false);
   }
 
+  // the next screen needs the new data from the server
   async function closePaper() {
-    await load();
+    while (!(await load())) await new Promise((next) => setTimeout(next, 3000));
     setPaper(null);
   }
 
@@ -87,6 +114,7 @@ export default function Exam() {
 
   const { me, result } = exam;
   const missed = exam.status === 'ended' && ['pending', 'accepted', 'rejected'].includes(me?.status);
+  const showTicket = (me?.status === 'accepted' && !missed) || (me?.status === 'writing' && (busy || lost.current));
   return (
     <>
       <header className="bar">
@@ -102,7 +130,7 @@ export default function Exam() {
       </header>
 
       {!me && <Join code={code} exam={exam} onDone={load} t={t} />}
-      {me?.status === 'accepted' && !missed && <HallTicket exam={exam} error={error} onStart={start} t={t} />}
+      {showTicket && <HallTicket exam={exam} error={error} busy={busy} onStart={start} t={t} />}
 
       {missed && (
         <main className="narrow">
@@ -126,7 +154,7 @@ export default function Exam() {
         </main>
       )}
 
-      {me?.status === 'writing' && (
+      {me?.status === 'writing' && !showTicket && (
         <main className="narrow">
           <h1>{t('Your test was closed')}</h1>
           <p>

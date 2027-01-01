@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS candidates (
   answered INT NOT NULL DEFAULT 0,           -- number of answers, for the admin page
   written TEXT,                              -- marks given by the admin, JSON { questionId: marks }
   unchecked INT NOT NULL DEFAULT 0,          -- written answers that have no marks yet
-  reason VARCHAR(100),                       -- why the test was submitted
+  reason VARCHAR(100),                       -- why the test was submitted or is stopped now
   score TEXT,                                -- marks counted by the system, JSON { sectionId: marks }
   final_score TEXT,                          -- marks after admin change, JSON { sectionId: marks }
   last_seen BIGINT,
