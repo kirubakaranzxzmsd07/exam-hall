@@ -11,7 +11,7 @@ const isApple = isPhone && /Mac/.test(userAgent); // iPhone and iPad
 
 const LEFT = 'Left the test screen';
 
-// A phone stops every sound of a page when someone calls.
+// A phone stops every sound of a page when someone calls, and plays it again when the call is over.
 // We play a silent sound in the test, so if it stops there is a phone call.
 // The microphone of the keyboard (voice typing) stops the sound too.
 const silence = new Audio();
@@ -24,8 +24,9 @@ let wakeLock;
 // the exam ID page loads the sound, so it is ready when the test starts
 export function loadSound() {
   silence.src = '/silence.mp3';
-  // without this, the pause button in the notification or unplugged earphones would look like a call
+  // only the phone may stop or play the sound, not the buttons in the notification or on earphones
   navigator.mediaSession?.setActionHandler('pause', () => {});
+  navigator.mediaSession?.setActionHandler('play', () => {});
 }
 
 // false: this phone gives no sign when someone calls
@@ -75,7 +76,7 @@ function moveFocus(back) {
 // submit(reason) ends the test. report(reason) tells the server why the test is stopped now, report() that it goes on.
 export function useExamLock(submit, report) {
   const [message, setMessage] = useState(null);
-  const now = useRef({ call: 0, callOpened: false, callOver: 0, away: null, returns: 0 }).current;
+  const now = useRef({ call: 0, callOver: 0, away: null, returns: 0 }).current;
   const reason = () => (now.call ? 'Phone call or microphone' : now.away?.reason);
 
   function update() {
@@ -129,14 +130,13 @@ export function useExamLock(submit, report) {
     function checkCall() {
       const extra = ++now.call - CALL_LIMIT; // 1, 2, 3 after the 5 seconds
       if (silence.paused) {
-        // We ask for the sound again. The phone refuses it while a call is ringing or going on.
-        // An internet call (WhatsApp) does not refuse it, but there the call screen opens in front of the test.
         if (extra === 3) submit(reason());
-        else if (extra > 0 && !now.callOpened) silence.play().catch(() => {});
-      } else if (extra !== 2 && !document.hidden) {
+        // An iPhone plays the sound only after the call, so we can ask for it. Never ask on Android:
+        // some phones play it during the call, and then an attended call looks like it is over.
+        else if (extra > 0 && isApple) silence.play().catch(() => {});
+      } else if (!document.hidden) {
         // the phone plays our sound again: the call is over
         now.call = 0;
-        now.callOpened = false;
         now.callOver = Date.now();
         noFocus = 0;
         if (now.away) now.away.since = Date.now();
@@ -156,7 +156,6 @@ export function useExamLock(submit, report) {
 
     function visibility() {
       if (document.hidden) {
-        if (now.call) now.callOpened = true;
         leave(LEFT);
       } else if (now.away) {
         count();
