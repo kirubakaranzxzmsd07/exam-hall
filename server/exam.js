@@ -125,6 +125,7 @@ router.get('/:code', async (req, res) => {
   res.json({
     title: test.title,
     status: test.status,
+    appOnly: Boolean(test.app_only),
     fields,
     nameField: findName(fields) || fields[0], // for the login after the test
     sections: sections.map((s) => ({
@@ -238,16 +239,18 @@ async function getPaper(test, me) {
 
 router.post('/:code/start', async (req, res) => {
   const { test, me } = req;
+  const { app, noticesCalls } = req.body || {};
   if (test.status !== 'live' || isOver(test)) fail(403, 'The test is not open now');
+  if (test.app_only && !app && /Android|iPhone|iPad/.test(req.get('User-Agent')))
+    fail(403, 'Open this test in the Exam Hall app');
   const result = await query(
     "UPDATE candidates SET status = 'writing', last_seen = ? WHERE id = ? AND status = 'accepted'",
     [Date.now(), me?.id || 0],
   );
   if (!result.affectedRows) fail(403, 'Ask the admin to allow you');
-  await addLog(
-    me.id,
-    req.body?.noticesCalls === false ? 'Started the test. This phone does not show phone calls' : 'Started the test',
-  );
+  let event = app ? 'Started the test in the app' : 'Started the test';
+  if (noticesCalls === false) event += '. This phone does not show phone calls';
+  await addLog(me.id, event);
   res.json(await getPaper(test, me));
 });
 

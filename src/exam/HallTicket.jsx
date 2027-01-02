@@ -1,12 +1,15 @@
 import { useEffect } from 'react';
 import { sum } from '../api';
-import { AWAY_LIMIT, CALL_LIMIT, MAX_RETURNS, loadSound } from './examLock';
+import { CALL_LIMIT, app, loadSound } from './calls';
+import { AWAY_LIMIT, MAX_RETURNS } from './examLock';
 
 export default function HallTicket({ exam, error, busy, onStart, t }) {
   const { me } = exam;
   const questions = sum(exam.sections, 'questions');
   const minutes = sum(exam.sections, 'minutes');
-  useEffect(loadSound, []);
+  useEffect(() => {
+    if (!app) loadSound();
+  }, []);
 
   return (
     <main className="ticket">
@@ -72,16 +75,27 @@ export default function HallTicket({ exam, error, busy, onStart, t }) {
           {exam.sections.length > 1 && (
             <li>{t('When the time of a section is over, the next section opens by itself. You cannot go back.')}</li>
           )}
+          {app && (
+            <li>
+              {t(
+                'Press Start test and allow your phone to pin the app. Then Home, Back and other apps do not work until you submit the test. After that your phone may lock itself, open it as usual.',
+              )}
+            </li>
+          )}
           <li>
             {t(
-              'Stay on the test screen until you press Exit. If you open another app or close full screen, come back and press Continue test within {0} seconds, or your test is submitted. You can come back only {1} times.',
+              app
+                ? 'If you unpin the app, press Continue test within {0} seconds, or your test is submitted. You can leave and come back only {1} times.'
+                : 'Stay on the test screen until you press Exit. If you open another app or close full screen, come back and press Continue test within {0} seconds, or your test is submitted. You can come back only {1} times.',
               AWAY_LIMIT,
               MAX_RETURNS,
             )}
           </li>
           <li>
             {t(
-              'If someone calls, cut the call within {0} seconds. If you attend it, your test is submitted and closed. The microphone of the keyboard is also not allowed. Turn on Do Not Disturb now.',
+              app
+                ? 'If someone calls, cut the call or let it ring. If you attend it, your test is submitted and closed. Turn on Do Not Disturb now.'
+                : 'If someone calls, cut the call within {0} seconds. If you attend it, your test is submitted and closed. The microphone of the keyboard is also not allowed. Turn on Do Not Disturb now.',
               CALL_LIMIT,
             )}
           </li>

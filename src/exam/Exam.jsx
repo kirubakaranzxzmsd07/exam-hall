@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, sum } from '../api';
 import Brand from '../Brand';
-import { canNoticeCalls, lockScreen, unlockScreen } from './examLock';
+import { app, canNoticeCalls, isPhone } from './calls';
+import { lockScreen, unlockScreen } from './examLock';
 import { translate } from './language';
 import Join from './Join';
+import GetApp from './GetApp';
 import HallTicket from './HallTicket';
 import Paper from './Paper';
 import RankList from './RankList';
 
-const code = window.location.pathname.split('/')[2]; // /exam/a1b2c3d4e5
-
 // shows the correct screen: join form, waiting, hall ticket, question paper or result
-export default function Exam() {
+export default function Exam({ code }) {
   const [exam, setExam] = useState(null);
   const [paper, setPaper] = useState(null);
   const [busy, setBusy] = useState(false); // "Start test" is pressed
@@ -53,7 +53,7 @@ export default function Exam() {
 
   async function getFirstPaper() {
     try {
-      return await api(`/exam/${code}/start`, 'POST', { noticesCalls: canNoticeCalls() });
+      return await api(`/exam/${code}/start`, 'POST', { app: Boolean(app), noticesCalls: canNoticeCalls() });
     } catch (err) {
       if (!err.status) lost.current = true;
       if (!err.status || !lost.current) throw err;
@@ -69,7 +69,7 @@ export default function Exam() {
       setPaper(await getFirstPaper());
       lost.current = false;
     } catch (err) {
-      unlockScreen();
+      if (!app || err.status) unlockScreen(); // weak internet: the app stays locked for the next try
       setError(err.message);
     }
     setBusy(false);
@@ -114,21 +114,32 @@ export default function Exam() {
 
   const { me, result } = exam;
   const missed = exam.status === 'ended' && ['pending', 'accepted', 'rejected'].includes(me?.status);
+  const needsApp = exam.appOnly && isPhone && !app && exam.status !== 'ended' && (!me || me.status === 'accepted');
   const showTicket = (me?.status === 'accepted' && !missed) || (me?.status === 'writing' && (busy || lost.current));
+  const header = (
+    <header className="bar">
+      <Brand />
+      <div className="buttons">
+        {languageButton}
+        {me && (
+          <button className="link" onClick={logout}>
+            {t('Not you? Log out')}
+          </button>
+        )}
+      </div>
+    </header>
+  );
+  if (needsApp)
+    return (
+      <>
+        {header}
+        <GetApp code={code} title={exam.title} me={me} t={t} />
+      </>
+    );
+
   return (
     <>
-      <header className="bar">
-        <Brand />
-        <div className="buttons">
-          {languageButton}
-          {me && (
-            <button className="link" onClick={logout}>
-              {t('Not you? Log out')}
-            </button>
-          )}
-        </div>
-      </header>
-
+      {header}
       {!me && <Join code={code} exam={exam} onDone={load} t={t} />}
       {showTicket && <HallTicket exam={exam} error={error} busy={busy} onStart={start} t={t} />}
 

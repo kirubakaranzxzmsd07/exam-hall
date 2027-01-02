@@ -190,8 +190,8 @@ router.delete('/tests/:id', async (req, res) => {
 router.post('/tests/:id/copy', async (req, res) => {
   const test = await getTest(req.params.id);
   const copy = await query(
-    `INSERT INTO tests (title, code, fields, first_id, seats, shuffle_options)
-     SELECT ?, ?, fields, first_id, seats, shuffle_options FROM tests WHERE id = ?`,
+    `INSERT INTO tests (title, code, fields, first_id, seats, shuffle_options, app_only)
+     SELECT ?, ?, fields, first_id, seats, shuffle_options, app_only FROM tests WHERE id = ?`,
     [`${test.title.slice(0, 110)} (copy)`, newCode(), test.id],
   );
   for (const section of await getSections(test.id)) {
@@ -244,6 +244,12 @@ router.post('/tests/:id/extra', async (req, res) => {
 // time becomes 0 for everyone, so all tests get submitted in a few seconds
 router.post('/tests/:id/stop', async (req, res) => {
   await query("UPDATE tests SET ends_at = ? WHERE id = ? AND status = 'live'", [Date.now(), req.params.id]);
+  res.json({ ok: true });
+});
+
+// phones only with the app, or also in the browser. The admin can change it during the test too.
+router.put('/tests/:id/app', async (req, res) => {
+  await query('UPDATE tests SET app_only = ? WHERE id = ?', [Boolean(req.body.app_only), req.params.id]);
   res.json({ ok: true });
 });
 

@@ -52,5 +52,9 @@ export async function setupDb() {
   // version 2.1 had no Tamil
   const [tamil] = await db.query("SHOW COLUMNS FROM questions LIKE 'tamil'");
   if (!tamil.length) await db.query('ALTER TABLE questions ADD tamil TEXT');
+
+  // version 2.5 had no Android app
+  const [appOnly] = await db.query("SHOW COLUMNS FROM tests LIKE 'app_only'");
+  if (!appOnly.length) await db.query('ALTER TABLE tests ADD app_only BOOLEAN NOT NULL DEFAULT TRUE');
   await db.end();
 }

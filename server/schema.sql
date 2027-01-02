@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS tests (
   first_id INT NOT NULL,                     -- 7001
   seats INT NOT NULL,                        -- 70 means 7001 to 7070
   shuffle_options BOOLEAN NOT NULL,
+  app_only BOOLEAN NOT NULL DEFAULT TRUE,    -- phones need the Android app
   status ENUM('draft', 'live', 'ended') NOT NULL DEFAULT 'draft',
   started_at BIGINT,                         -- all times are saved in milliseconds
   ends_at BIGINT,

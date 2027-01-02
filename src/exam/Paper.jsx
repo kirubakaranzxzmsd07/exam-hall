@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, clock } from '../api';
+import { app } from './calls';
 import { MAX_RETURNS, unlockScreen, useExamLock } from './examLock';
 
 const hint = {
@@ -108,7 +109,7 @@ export default function Paper({ code, title, me, firstPaper, onClose, t, isTamil
     setAsking(false);
   }
 
-  const [message, goBack] = useExamLock(finish, report);
+  const [message, goBack, ignoreCall] = useExamLock(finish, report);
 
   async function continueTest() {
     setError('');
@@ -118,6 +119,13 @@ export default function Paper({ code, title, me, firstPaper, onClose, t, isTamil
       setError(err.message);
     }
   }
+
+  // the app sends this when the candidate presses Back, Home or Recents
+  useEffect(() => {
+    const ask = () => setAsking(true);
+    window.addEventListener('leave', ask);
+    return () => window.removeEventListener('leave', ask);
+  }, []);
 
   useEffect(() => {
     const tick = setInterval(() => {
@@ -347,9 +355,15 @@ export default function Paper({ code, title, me, firstPaper, onClose, t, isTamil
       )}
 
       {message?.isCall && (
-        <Popup title={t('Phone call or microphone')}>
-          <p>{t('Cut the call now. If you attend it or let it ring, your test is submitted and closed.')}</p>
-          <strong>{message.left}</strong>
+        <Popup title={t(app ? 'Phone call' : 'Phone call or microphone')}>
+          <p>{t(message.text)}</p>
+          {message.rings ? (
+            <div className="buttons">
+              <button onClick={ignoreCall}>{t('Continue test')}</button>
+            </div>
+          ) : (
+            <strong>{message.left}</strong>
+          )}
         </Popup>
       )}
 

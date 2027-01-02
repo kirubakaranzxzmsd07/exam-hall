@@ -51,6 +51,29 @@ const tamil = {
   'Waiting for the admin to start the test. Keep this page open.':
     'நிர்வாகி தேர்வைத் தொடங்கும் வரை காத்திருக்கவும். இந்தப் பக்கத்தைத் திறந்தே வைக்கவும்.',
 
+  'Press Start test and allow your phone to pin the app. Then Home, Back and other apps do not work until you submit the test. After that your phone may lock itself, open it as usual.':
+    '"தேர்வைத் தொடங்கு" பொத்தானை அழுத்தி, செயலியைப் பின் (pin) செய்ய அனுமதிக்கவும். தேர்வைச் சமர்ப்பிக்கும் வரை Home, Back பொத்தான்களும் மற்ற செயலிகளும் இயங்காது. அதன் பிறகு கைபேசி தானாகப் பூட்டிக்கொள்ளலாம், வழக்கம்போல் திறக்கவும்.',
+  'If you unpin the app, press Continue test within {0} seconds, or your test is submitted. You can leave and come back only {1} times.':
+    'செயலியின் பின்னை (pin) நீக்கினால், {0} நொடிகளுக்குள் "தேர்வைத் தொடர்" பொத்தானை அழுத்தவும். இல்லையென்றால் உங்கள் தேர்வு சமர்ப்பிக்கப்படும். {1} முறை மட்டுமே வெளியேறித் திரும்பி வரலாம்.',
+  'If someone calls, cut the call or let it ring. If you attend it, your test is submitted and closed. Turn on Do Not Disturb now.':
+    'யாராவது அழைத்தால், அழைப்பைத் துண்டிக்கவும் அல்லது ஒலிக்க விடவும். அதை ஏற்றால், உங்கள் தேர்வு சமர்ப்பிக்கப்பட்டு மூடப்படும். இப்போதே Do Not Disturb-ஐ இயக்கவும்.',
+
+  // the Android app
+  'On a phone you write this test in the Exam Hall app.': 'கைபேசியில் இந்தத் தேர்வை Exam Hall செயலியில் எழுத வேண்டும்.',
+  'This test does not work on an iPhone or iPad. Open this link on a laptop or an Android phone.':
+    'இந்தத் தேர்வு iPhone, iPad-இல் இயங்காது. இந்த இணைப்பை லேப்டாப்பிலோ Android கைபேசியிலோ திறக்கவும்.',
+  '1. Get the app': '1. செயலியைப் பெறவும்',
+  'Download and install it. If your phone asks, allow your browser to install apps.':
+    'பதிவிறக்கி நிறுவவும். கைபேசி கேட்டால், செயலிகளை நிறுவ உங்கள் உலாவிக்கு (browser) அனுமதி வழங்கவும்.',
+  'Download the app': 'செயலியைப் பதிவிறக்கு',
+  '2. Come back to this page': '2. இந்தப் பக்கத்திற்குத் திரும்பி வரவும்',
+  'Open the test in the app': 'தேர்வைச் செயலியில் திற',
+  'Log in there with your exam ID {0} and PIN {1}.': 'அங்கே தேர்வு எண் {0}, PIN {1} கொண்டு உள்நுழையவும்.',
+  'Exam link': 'தேர்வு இணைப்பு',
+  'Open the exam link in your browser and press "Open the test in the app". Or paste the link here.':
+    'தேர்வு இணைப்பை உலாவியில் திறந்து "தேர்வைச் செயலியில் திற" பொத்தானை அழுத்தவும். அல்லது இணைப்பை இங்கே ஒட்டவும்.',
+  'Open the test': 'தேர்வைத் திற',
+
   // question paper
   '{0} (section {1} of {2})': '{0} (பிரிவு {1} / {2})',
   'ID {0}': 'எண் {0}',
@@ -97,6 +120,10 @@ const tamil = {
   // warnings
   'Cut the call now. If you attend it or let it ring, your test is submitted and closed.':
     'அழைப்பை உடனே துண்டிக்கவும். அதை ஏற்றாலோ தொடர்ந்து ஒலிக்க விட்டாலோ, உங்கள் தேர்வு சமர்ப்பிக்கப்பட்டு மூடப்படும்.',
+  'Cut the call or let it ring. If you attend it, your test is submitted and closed.':
+    'அழைப்பைத் துண்டிக்கவும் அல்லது ஒலிக்க விடவும். அதை ஏற்றால், உங்கள் தேர்வு சமர்ப்பிக்கப்பட்டு மூடப்படும்.',
+  'You attended a call. Cut it now, or your test is submitted and closed.':
+    'நீங்கள் அழைப்பை ஏற்றுள்ளீர்கள். உடனே துண்டிக்கவும், இல்லையென்றால் உங்கள் தேர்வு சமர்ப்பிக்கப்பட்டு மூடப்படும்.',
   'Continue your test?': 'தேர்வைத் தொடரவா?',
   'You left the test. If you do not continue now, your test is submitted and closed.':
     'தேர்வை விட்டு வெளியேறினீர்கள். இப்போது தொடராவிட்டால், உங்கள் தேர்வு சமர்ப்பிக்கப்பட்டு மூடப்படும்.',
@@ -108,6 +135,7 @@ const tamil = {
   'Submitted automatically. Reason: {0}.': 'தானாகவே சமர்ப்பிக்கப்பட்டது. காரணம்: {0}.',
   'Left the test screen': 'தேர்வுத் திரையை விட்டு வெளியேறியது',
   'Closed full screen': 'முழுத்திரையை மூடியது',
+  'Phone call': 'தொலைபேசி அழைப்பு',
   'Phone call or microphone': 'தொலைபேசி அழைப்பு அல்லது மைக்',
   'Opened another window or app': 'வேறு சாளரம் அல்லது செயலியைத் திறந்தது',
   'Closed or refreshed the page': 'பக்கத்தை மூடியது அல்லது ரீஃப்ரெஷ் செய்தது',
@@ -144,6 +172,9 @@ const tamil = {
   'Full screen did not open. Open this link in Chrome and try again.':
     'முழுத்திரை திறக்கவில்லை. இந்த இணைப்பை Chrome-இல் திறந்து மீண்டும் முயலவும்.',
   'Cut the phone call and try again.': 'தொலைபேசி அழைப்பைத் துண்டித்து மீண்டும் முயலவும்.',
+  'Your phone did not pin the app. Press the button again and allow it. If nothing opens, turn on "App pinning" in the phone settings.':
+    'கைபேசி செயலியைப் பின் (pin) செய்யவில்லை. பொத்தானை மீண்டும் அழுத்தி அனுமதிக்கவும். எதுவும் திறக்காவிட்டால், கைபேசி அமைப்புகளில் (Settings) "App pinning" என்பதை இயக்கவும்.',
+  'Open this test in the Exam Hall app': 'இந்தத் தேர்வை Exam Hall செயலியில் திறக்கவும்',
   'Close the split screen and try again.': 'இரண்டாகப் பிரிந்த திரையை (split screen) மூடி மீண்டும் முயலவும்.',
   'No internet. Check your connection and try again.': 'இணையம் இல்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.',
   'Something went wrong. Try again.': 'ஏதோ தவறு நடந்தது. மீண்டும் முயலவும்.',

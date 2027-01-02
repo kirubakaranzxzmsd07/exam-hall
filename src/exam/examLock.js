@@ -1,42 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
+import { app, checkCall, isApple, isCalling, isPhone, playSound, stopSound, watchSound } from './calls';
 
-export const CALL_LIMIT = 5; // seconds to cut a phone call
 export const AWAY_LIMIT = 10; // seconds to come back and press "Continue test"
 export const MAX_RETURNS = 2; // leaving the test once more submits it
 
 const page = document.documentElement; // iPhone has no page.requestFullscreen
-const { userAgent, maxTouchPoints } = navigator;
-const isPhone = maxTouchPoints > 0 && !/Windows/.test(userAgent); // phone or tablet, also with "Desktop site" on
-const isApple = isPhone && /Mac/.test(userAgent); // iPhone and iPad
-
 const LEFT = 'Left the test screen';
-
-// A phone stops every sound of a page when someone calls, and plays it again when the call is over.
-// We play a silent sound in the test, so if it stops there is a phone call.
-// The microphone of the keyboard (voice typing) stops the sound too.
-const silence = new Audio();
-silence.loop = true;
-silence.onplaying = () => (soundWorks = true);
-let soundWorks = false;
+const CALL = app ? 'Phone call' : 'Phone call or microphone';
 let focusWorks = false;
 let wakeLock;
 
-// the exam ID page loads the sound, so it is ready when the test starts
-export function loadSound() {
-  silence.src = '/silence.mp3';
-  // only the phone may stop or play the sound, not the buttons in the notification or on earphones
-  navigator.mediaSession?.setActionHandler('pause', () => {});
-  navigator.mediaSession?.setActionHandler('play', () => {});
-}
-
-// false: this phone gives no sign when someone calls
-export const canNoticeCalls = () => !isPhone || soundWorks;
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // call this from a button click, browsers do not allow full screen without a click
 export async function lockScreen() {
+  if (app) return lockPhone();
   const { screen } = window;
   if (screen.isExtended) throw new Error('Disconnect the second screen and try again.');
-  if (isPhone) silence.play().catch(() => {});
+  if (isPhone) playSound();
   focusWorks ||= document.hasFocus() && !isApple; // after a click it must be true, some browsers give a wrong answer
 
   if (page.requestFullscreen) {
@@ -49,16 +30,32 @@ export async function lockScreen() {
   wakeLock = await navigator.wakeLock?.request('screen').catch(() => {}); // phone screen does not turn off
   if (!isPhone) return;
 
-  await new Promise((done) => setTimeout(done, 600)); // in a phone call the sound is stopped again at once
-  if (soundWorks && silence.paused) throw new Error('Cut the phone call and try again.');
+  await wait(600); // in a phone call the sound is stopped again at once
+  if (isCalling()) throw new Error('Cut the phone call and try again.');
   const size = (window.outerWidth * window.outerHeight) / (screen.width * screen.height);
   if (page.requestFullscreen && size > 0 && size < 0.75) throw new Error('Close the split screen and try again.');
 }
 
+// The app locks the phone to the test, then Home, Back and other apps do not work. Android asks the user first.
+async function lockPhone() {
+  if (isCalling()) throw new Error('Cut the phone call and try again.');
+  app.lock();
+  for (let i = 0; !app.isLocked(); i++) {
+    await wait(500);
+    const saidNo = i > 5 && document.hasFocus(); // the question of Android is closed
+    if (app.isLocked()) return;
+    if (saidNo || i > 60) {
+      app.unlock();
+      throw new Error(
+        'Your phone did not pin the app. Press the button again and allow it. If nothing opens, turn on "App pinning" in the phone settings.',
+      );
+    }
+  }
+}
+
 export function unlockScreen() {
-  soundWorks = false;
-  silence.onpause = null;
-  silence.pause();
+  if (app) return app.unlock();
+  stopSound();
   wakeLock?.release();
   navigator.keyboard?.unlock?.();
   if (document.fullscreenElement) document.exitFullscreen();
@@ -76,25 +73,31 @@ function moveFocus(back) {
 // submit(reason) ends the test. report(reason) tells the server why the test is stopped now, report() that it goes on.
 export function useExamLock(submit, report) {
   const [message, setMessage] = useState(null);
-  const now = useRef({ call: 0, callOver: 0, away: null, returns: 0 }).current;
-  const reason = () => (now.call ? 'Phone call or microphone' : now.away?.reason);
+  const now = useRef({ call: null, ignoreCall: false, callOver: 0, away: null, returns: 0 }).current;
 
   function update() {
-    if (now.call) setMessage({ isCall: true, left: Math.max(0, CALL_LIMIT + 1 - now.call) });
+    if (now.call) setMessage({ isCall: true, ...now.call });
     else if (now.away) {
-      const seconds = Math.floor((Date.now() - now.away.since) / 1000);
-      setMessage({ left: Math.max(0, AWAY_LIMIT - seconds), warning: now.away.counts && now.returns + 1 });
+      const left = AWAY_LIMIT - Math.floor((Date.now() - now.away.since) / 1000);
+      setMessage({ left: Math.min(AWAY_LIMIT, Math.max(0, left)), warning: now.away.counts && now.returns + 1 });
     } else setMessage(null);
-    report(reason());
+    report(now.call ? CALL : now.away?.reason);
   }
 
-  // for the button "Continue test"
+  // for the button "Continue test" after leaving
   async function goBack() {
-    now.away.since = Date.now(); // opening full screen takes a moment
+    now.away.since = Date.now() + (app ? 20000 : 0); // opening full screen takes a moment, in the app Android asks first
     await lockScreen();
     if (document.hidden) return; // left again
     if (now.away?.counts) now.returns++;
     now.away = null;
+    update();
+  }
+
+  // for the button "Continue test" while it rings, only in the app
+  function ignoreCall() {
+    now.ignoreCall = true;
+    now.call = null;
     update();
   }
 
@@ -116,41 +119,33 @@ export function useExamLock(submit, report) {
     function checkAway() {
       const tooLate = Date.now() - now.away.since > AWAY_LIMIT * 1000;
       const tooOften = now.away.counts && now.returns === MAX_RETURNS;
-      if (tooLate || tooOften) submit(reason());
+      if (tooLate || tooOften) submit(now.away.reason);
     }
 
-    // the phone stopped our sound
-    function callCame() {
-      if (now.call > CALL_LIMIT) return; // the same call is still going on
-      now.call = 1;
-      if (now.away) now.away.since = Date.now();
-      update();
-    }
-
-    function checkCall() {
-      const extra = ++now.call - CALL_LIMIT; // 1, 2, 3 after the 5 seconds
-      if (silence.paused) {
-        if (extra === 3) submit(reason());
-        // An iPhone plays the sound only after the call, so we can ask for it. Never ask on Android:
-        // some phones play it during the call, and then an attended call looks like it is over.
-        else if (extra > 0 && isApple) silence.play().catch(() => {});
-      } else if (!document.hidden) {
-        // the phone plays our sound again: the call is over
-        now.call = 0;
+    function checkPhone() {
+      const call = checkCall();
+      now.ignoreCall &&= Boolean(call?.rings);
+      if (now.call && !call) {
         now.callOver = Date.now();
         noFocus = 0;
-        if (now.away) now.away.since = Date.now();
       }
+      now.call = now.ignoreCall ? null : call;
+      if (now.call && now.away) now.away.since = Date.now(); // the time to come back runs after the call
+      if (call?.submit) submit(CALL);
     }
 
     // every second, because a phone can miss an event
     function check() {
       // no focus: another window, the notification panel or an assistant is open on top
-      noFocus = !focusWorks || document.hasFocus() ? 0 : noFocus + 1;
-      if (now.call) checkCall();
-      else if (page.requestFullscreen && !document.fullscreenElement) leave('Closed full screen');
-      else if (document.hidden || noFocus > 1) leave('Opened another window or app');
-      if (now.away) checkAway();
+      const isHere = !document.hidden && (!focusWorks || document.hasFocus());
+      noFocus = isHere ? 0 : noFocus + 1;
+      checkPhone();
+      if (!now.call) {
+        if (app && !app.isLocked()) leave(LEFT);
+        else if (!app && page.requestFullscreen && !document.fullscreenElement) leave('Closed full screen');
+        else if (document.hidden || noFocus > 1) leave('Opened another window or app');
+        if (now.away) checkAway();
+      }
       update();
     }
 
@@ -159,7 +154,7 @@ export function useExamLock(submit, report) {
         leave(LEFT);
       } else if (now.away) {
         count();
-        checkAway();
+        if (!now.call) checkAway();
         update();
       }
     }
@@ -192,9 +187,13 @@ export function useExamLock(submit, report) {
       ...['copy', 'cut', 'paste', 'contextmenu', 'dragstart'].map((name) => [document, name, stop]),
     ];
     events.forEach(([target, name, action]) => target.addEventListener(name, action));
-    window.history.pushState(null, ''); // one extra step, so the back button does not close the page
-    silence.onpause = callCame;
-    if (soundWorks && silence.paused) callCame();
+    if (!app) {
+      window.history.pushState(null, ''); // one extra step, so the back button does not close the page
+      watchSound(() => {
+        checkPhone();
+        update();
+      });
+    }
     const timer = setInterval(check, 1000);
 
     return () => {
@@ -203,5 +202,5 @@ export function useExamLock(submit, report) {
     };
   }, []);
 
-  return [message, goBack];
+  return [message, goBack, ignoreCall];
 }

@@ -1,6 +1,6 @@
 # Exam Hall
 
-Online exam app for 50 to 70 candidates. Works on mobile and laptop.
+Online exam app for 50 to 70 candidates. Works on laptops in the browser and on Android phones in its own app.
 Made with React, Node/Express and MySQL. The build uses Preact, a small version of React, so the pages open faster.
 
 ## Setup
@@ -63,18 +63,28 @@ When the time of a section is over, the next one opens for everyone and nobody c
 **Add 5 minutes** gives more time to the section that is open now, for example after an internet problem.
 **Copy test** makes the same test again with a new link for the next batch.
 
-When someone calls a candidate, a message covers the test for 5 seconds. If the call is not cut in that time, the test is submitted and closed.
 A candidate who leaves the test screen is asked **Continue test** or **Exit and submit**. They have 10 seconds to come back, and only 2 times. Refreshing or closing the page submits the test.
-These numbers are at the top of `src/exam/examLock.js`.
 
 **View** in Candidates shows every call and every time the candidate left.
 After a power cut or a mistake, press **Allow again** in Candidates. Old answers are kept.
 
-A website cannot block the Home button of a phone. On Android the candidate can turn on **App pinning** in the phone settings for that.
-A silent phone tells the website about a call only when the candidate attends it.
+## Android app
+
+On a phone the join link shows two buttons: download the app, and open the test in the app. It works from Android 6. iPhone users need a laptop.
+
+- **Start test** pins the app. Home, Recents and other apps do not work until the test is submitted. Back or Home asks **Continue test** or **Exit and submit**
+- When someone calls, a message comes. Cut the call and the test goes on. Attend it and the test is submitted after 5 seconds
+- Android lets the user unpin every app (hold Back and Recents). Then the 10 seconds and 2 times from above count
+
+Untick **Phones need the Exam Hall app** on the test page to allow phone browsers too. There a candidate can minimize the test, and not every phone tells the website about a call.
+
+The app is `public/exam-hall.apk`, its code is in `android`. It opens the address in `SITE` in `MainActivity.java`.
+After a change raise `versionCode` in `AndroidManifest.xml` and run `android/build.sh` on Ubuntu or WSL.
+Keep a copy of the folder `android/key` in a safe place. It signs the app, and without it the app cannot be updated. It is not uploaded to GitHub.
 
 ## Folders
 
 - `server` - API and database (`upgrade.sql` changes a version 1 database)
 - `src/admin` - admin pages
-- `src/exam` - candidate page, starts from `exam.html` (`examLock.js` is the screen lock, `language.js` has the Tamil sentences)
+- `src/exam` - candidate page, starts from `exam.html` (`examLock.js` is the screen lock, `calls.js` notices phone calls, `language.js` has the Tamil sentences)
+- `android` - the Android app, it shows the candidate page and locks the phone

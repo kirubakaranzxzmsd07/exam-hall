@@ -160,6 +160,19 @@ export default function TestPage() {
                 share.
               </small>
             )}
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={Boolean(test.app_only)}
+                disabled={over}
+                onChange={(e) => send(`/tests/${id}/app`, 'PUT', { app_only: e.target.checked })}
+              />
+              Phones need the Exam Hall app
+            </label>
+            <small>
+              In the app nobody can minimize the test, and it knows if a call is attended or cut. Android only:
+              candidates with an iPhone use a laptop.
+            </small>
           </div>
           <button className="plain" onClick={copyLink}>
             {copied ? 'Copied' : 'Copy link'}
